@@ -119,7 +119,9 @@ class SessionCoordinator(
         val snap = _snapshot.value
         val pkg = pendingPackage ?: return false
         if (snap.activeSession != null || snap.isCooldownActive) return false
-        if (durationMinutes !in sessionDurations) return false
+        if (durationMinutes !in sessionDurations || durationMinutes !in 1..MAX_SESSION_MINUTES) {
+            return false
+        }
 
         val level = currentLevel
         val nowElapsed = elapsedClock()
@@ -241,7 +243,7 @@ class SessionCoordinator(
         val snap = _snapshot.value
         val active = snap.activeSession ?: return
         store.updateSessionStatus(active.sessionId, "completed", wallClock())
-        val cooldownMs = cooldownMinutes.coerceAtLeast(1) * 60_000L
+        val cooldownMs = cooldownMinutes.coerceIn(1, 120) * 60_000L
         val endsAt = wallClock() + cooldownMs
         store.insertCooldown(
             CooldownEntity(wallClock(), endsAt, active.sessionId)

@@ -1,7 +1,9 @@
 package com.detox.app.presentation.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -9,6 +11,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import com.detox.app.data.local.ThemeStyle
 
 // Named palettes — used when the user picks a style other than Dynamic.
@@ -121,6 +124,23 @@ private val EmberDark = darkColorScheme(
 private val DefaultDark = darkColorScheme()
 private val DefaultLight = lightColorScheme()
 
+// Per-style shapes — this is what makes presets feel different, not just recolored.
+private val DefaultShapes = Shapes()
+private val GlassShapes = Shapes(
+    extraSmall = RoundedCornerShape(14.dp),
+    small = RoundedCornerShape(18.dp),
+    medium = RoundedCornerShape(26.dp),
+    large = RoundedCornerShape(34.dp),
+    extraLarge = RoundedCornerShape(44.dp),
+)
+private val BasicShapes = Shapes(
+    extraSmall = RoundedCornerShape(2.dp),
+    small = RoundedCornerShape(4.dp),
+    medium = RoundedCornerShape(6.dp),
+    large = RoundedCornerShape(8.dp),
+    extraLarge = RoundedCornerShape(12.dp),
+)
+
 @Composable
 fun DetoxTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -143,5 +163,10 @@ fun DetoxTheme(
         ThemeStyle.Forest -> if (darkTheme) ForestDark else ForestLight
         ThemeStyle.Ember -> if (darkTheme) EmberDark else EmberLight
     }
-    MaterialTheme(colorScheme = colorScheme, content = content)
+    val shapes = when (style) {
+        ThemeStyle.LiquidGlass -> GlassShapes
+        ThemeStyle.Basic -> BasicShapes
+        else -> DefaultShapes
+    }
+    MaterialTheme(colorScheme = colorScheme, shapes = shapes, content = content)
 }

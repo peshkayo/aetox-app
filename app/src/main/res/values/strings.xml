@@ -68,6 +68,9 @@
     <string name="settings_reset">Сбросить статистику</string>
     <string name="settings_theme_style">Стиль оформления</string>
     <string name="settings_cooldown">Перерыв после сессии</string>
+    <string name="settings_cooldown_field">Длительность перерыва</string>
+    <string name="settings_cooldown_hint">От 1 до 120 минут</string>
+    <string name="settings_custom_duration">Своя длительность</string>
     <string name="settings_skip_limit">Пропусков задания в день</string>
     <string name="settings_durations">Доступные длительности сессий</string>
     <string name="settings_durations_hint">Минимум одна длительность должна остаться включённой</string>

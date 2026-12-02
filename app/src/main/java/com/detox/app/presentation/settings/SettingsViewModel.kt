@@ -71,6 +71,15 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun addCustomDuration(minutes: Int) {
+        viewModelScope.launch {
+            if (minutes !in 1..SettingsDataStore.MAX_SESSION_DURATION) return@launch
+            val updated = sessionDurations.value + minutes
+            settings.setSessionDurations(updated)
+            coordinator.sessionDurations = updated
+        }
+    }
+
     fun setAppEnabled(packageName: String, enabled: Boolean) {
         viewModelScope.launch { appsRepository.setEnabled(packageName, enabled) }
     }

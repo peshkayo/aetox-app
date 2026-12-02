@@ -87,16 +87,18 @@ class SettingsDataStore @Inject constructor(
     }
 
     suspend fun setCooldownMinutes(minutes: Int) {
-        context.detoxDataStore.edit { it[Keys.COOLDOWN_MINUTES] = minutes }
+        context.detoxDataStore.edit { it[Keys.COOLDOWN_MINUTES] = minutes.coerceIn(1, 120) }
     }
 
     suspend fun setSkipLimit(limit: Int) {
-        context.detoxDataStore.edit { it[Keys.SKIP_LIMIT] = limit }
+        context.detoxDataStore.edit { it[Keys.SKIP_LIMIT] = limit.coerceIn(0, 10) }
     }
 
     suspend fun setSessionDurations(durations: Set<Int>) {
+        val valid = durations.filter { it in 1..MAX_SESSION_DURATION }.toSet()
+        if (valid.isEmpty()) return
         context.detoxDataStore.edit {
-            it[Keys.SESSION_DURATIONS] = durations.map(Int::toString).toSet()
+            it[Keys.SESSION_DURATIONS] = valid.map(Int::toString).toSet()
         }
     }
 
@@ -118,5 +120,6 @@ class SettingsDataStore @Inject constructor(
         const val DEFAULT_COOLDOWN_MINUTES = 10
         const val DEFAULT_SKIP_LIMIT = 3
         val ALL_DURATIONS = setOf(1, 3, 5, 10)
+        const val MAX_SESSION_DURATION = 10
     }
 }

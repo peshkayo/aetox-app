@@ -12,9 +12,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -26,10 +28,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.detox.app.R
+import com.detox.app.data.local.SettingsDataStore
 import com.detox.app.data.local.ThemePreference
 import com.detox.app.data.local.ThemeStyle
 
@@ -46,6 +50,8 @@ fun SettingsScreen(
     val durations by viewModel.sessionDurations.collectAsStateWithLifecycle()
     val apps by viewModel.controlledApps.collectAsStateWithLifecycle()
     var showResetDialog by remember { mutableStateOf(false) }
+    var cooldownInput by remember(cooldown) { mutableStateOf(cooldown.toString()) }
+    var customDurationInput by remember { mutableStateOf("") }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
@@ -85,22 +91,30 @@ fun SettingsScreen(
             }
         }
 
-        // --- Cooldown duration ---
+        // --- Cooldown duration (custom, 1-120 min) ---
         Text(stringResource(R.string.settings_cooldown), style = MaterialTheme.typography.titleMedium)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(5, 10, 15, 30).forEach { minutes ->
-                FilterChip(
-                    selected = cooldown == minutes,
-                    onClick = { viewModel.setCooldownMinutes(minutes) },
-                    label = { Text("$minutes мин") },
-                )
-            }
-        }
+        OutlinedTextField(
+            value = cooldownInput,
+            onValueChange = { raw ->
+                cooldownInput = raw.filter { it.isDigit() }.take(3)
+                cooldownInput.toIntOrNull()?.let { viewModel.setCooldownMinutes(it) }
+            },
+            label = { Text(stringResource(R.string.settings_cooldown_field)) },
+            suffix = { Text("мин") },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Text(
+            stringResource(R.string.settings_cooldown_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
 
-        // --- Daily skip limit ---
+        // --- Daily skip limit (0-10) ---
         Text(stringResource(R.string.settings_skip_limit), style = MaterialTheme.typography.titleMedium)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            (0..5).forEach { n ->
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            (0..10).forEach { n ->
                 FilterChip(
                     selected = skipLimit == n,
                     onClick = { viewModel.setSkipLimit(n) },
@@ -109,16 +123,42 @@ fun SettingsScreen(
             }
         }
 
-        // --- Session durations ---
+        // --- Session durations (presets + custom 1-10 min) ---
         Text(stringResource(R.string.settings_durations), style = MaterialTheme.typography.titleMedium)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(1, 3, 5, 10).forEach { minutes ->
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SettingsDataStore.ALL_DURATIONS.sorted().forEach { minutes ->
                 FilterChip(
                     selected = minutes in durations,
                     onClick = { viewModel.toggleSessionDuration(minutes) },
                     label = { Text("$minutes мин") },
                 )
             }
+            // Custom durations not in the preset list
+            (durations - SettingsDataStore.ALL_DURATIONS).sorted().forEach { minutes ->
+                FilterChip(
+                    selected = true,
+                    onClick = { viewModel.toggleSessionDuration(minutes) },
+                    label = { Text("$minutes мин ✕") },
+                )
+            }
+        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OutlinedTextField(
+                value = customDurationInput,
+                onValueChange = { customDurationInput = it.filter(Char::isDigit).take(2) },
+                label = { Text(stringResource(R.string.settings_custom_duration)) },
+                suffix = { Text("мин") },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.weight(1f),
+            )
+            OutlinedButton(onClick = {
+                customDurationInput.toIntOrNull()?.let { viewModel.addCustomDuration(it) }
+                customDurationInput = ""
+            }) { Text("+") }
         }
         Text(
             stringResource(R.string.settings_durations_hint),
