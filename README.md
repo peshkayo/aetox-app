@@ -11,34 +11,46 @@ Instagram или YouTube в осознанный выбор.
 1. Вы открываете приложение из списка контроля (TikTok, Instagram…).
 2. Δetox перехватывает запуск и показывает **математическую задачу** —
    вычислить дискриминант квадратного уравнения.
-3. После верного ответа вы **сами выбираете** длительность сессии:
-   **1, 3, 5 или 10 минут** (максимум — строго 10).
-4. Пока сессия активна — приложение доступно, в шторке таймер.
-5. По истечении — **cooldown ровно 10 минут**, приложение возвращает
-   вас в Δetox и предлагает альтернативы (задача по C++, чтение, перерыв).
+3. После верного ответа вы **сами выбираете** длительность сессии
+   (по умолчанию 1/3/5/10 минут, максимум — 10; набор настраивается,
+   можно добавлять свои значения).
+4. Пока сессия активна — приложение доступно, в шторке тихий таймер,
+   за 30 секунд до конца — heads-up уведомление.
+5. По истечении — **cooldown** (по умолчанию 10 минут, настраивается
+   1–120), Δetox возвращает вас на передний план.
 
 Сложность задач **адаптивная**: чем больше сессий за день, тем сложнее
-уравнения (5 уровней, capped на «Challenge»). Неверный ответ не повышает
-уровень — только новая задача того же уровня.
+уравнения (5 уровней). Неверный ответ не повышает уровень — только новая
+задача того же уровня.
 
-Три раза в день можно **пропустить задание** — сессия будет 1 минута.
+В день можно **пропустить задание** (по умолчанию 3 раза, настраивается
+0–10) — сессия будет 1 минута.
 
 ## Возможности
 
 - 🎯 Контроль нескольких приложений на выбор пользователя
 - 🧮 Адаптивный мат-барьер (дискриминант, 5 уровней сложности)
-- ⏱ Сессии 1/3/5/10 мин + cooldown 10 мин
+- ⏱ Сессии с настраиваемыми длительностями + настраиваемый cooldown
 - 🔔 Уведомление-таймер всю сессию, heads-up алерт за 30 секунд
-- 📊 Статистика использования сегодня (UsageStats, опционально)
-- 🕘 История сессий, уровень сложности, Room + DataStore
-- 🎨 Material 3, тёмная тема по умолчанию, Dynamic Color
+- 🎨 7 стилей оформления: Системная (Material You), Material 3, Basic,
+  Liquid Glass (реальный gaussian blur карточек), Ocean, Forest, Ember;
+  светлая/тёмная тема
+- 📱 **Виджет** на домашний экран: статус барьера и обратный отсчёт
+- 🔁 Автовосстановление состояния сессии после перезагрузки
+- 📊 Статистика: использование сегодня + график активности за 7 дней
+- 🕘 История сессий, Room + DataStore
 - 🔒 Полностью локально: без аккаунтов, аналитики и сети
 
 ## Технологии
 
 Kotlin · Jetpack Compose · Material 3 · Navigation Compose · Hilt ·
 Room · DataStore · AccessibilityService · Foreground Service ·
-UsageStatsManager · Coroutines/StateFlow · JUnit
+AppWidget · UsageStatsManager ·
+Coroutines/StateFlow · JUnit
+
+## Релизы
+
+Готовые подписанные APK: [Releases](https://github.com/peshkayo/aetox-app/releases)
 
 ## Сборка
 
@@ -46,6 +58,7 @@ UsageStatsManager · Coroutines/StateFlow · JUnit
 
 ```bash
 ./gradlew assembleDebug     # -> app/build/outputs/apk/debug/app-debug.apk
+./gradlew assembleRelease   # подписанный APK (нужен local.properties с detox.* ключами)
 ./gradlew test              # unit-тесты (генератор уравнений, SessionCoordinator)
 ```
 
@@ -58,6 +71,7 @@ UsageStatsManager · Coroutines/StateFlow · JUnit
    для статистики времени сегодня.
 4. (Android 13+) разрешите уведомления — для таймера сессии.
 5. На главном экране добавьте приложения для контроля.
+6. Виджет: долгий тап по рабочему столу → Виджеты → Δetox.
 
 ## Ограничения Android (честно)
 
@@ -65,6 +79,10 @@ UsageStatsManager · Coroutines/StateFlow · JUnit
   отключить; 100% защиты от обхода на обычном Android не существует.
 - Возврат в Δetox по истечении сессии — best effort через foreground service;
   агрессивные прошивки (MIUI и др.) могут мешать.
+- На Android 12+ система может заблокировать автозапуск сервиса после
+  ребута — состояние восстановится при первом запуске.
+- Liquid Glass блюрит собственный градиентный фон (per-view backdrop
+  blur в Android недоступен), диалоги получают системный blur на API 31+.
 - Приложение не использует Device Admin, VPN и не читает контент экрана.
 
 ## Структура
@@ -73,8 +91,10 @@ UsageStatsManager · Coroutines/StateFlow · JUnit
 domain/math       генератор уравнений, уровни сложности (pure Kotlin)
 domain/session    SessionCoordinator — машина состояний, cooldown, сессии
 data              Room + DataStore + репозитории
-platform          AccessibilityService, ForegroundService, UsageStats, PackageManager
-presentation      Compose-экраны + ViewModel + навигация
+platform          AccessibilityService, ForegroundService, BootReceiver,
+                  UsageStats, PackageManager
+widget            AppWidget + RemoteViews-апдейтер
+presentation      Compose-экраны + ViewModel + навигация + темы
 di                Hilt-модули
 ```
 

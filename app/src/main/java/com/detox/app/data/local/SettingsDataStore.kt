@@ -64,7 +64,8 @@ class SettingsDataStore @Inject constructor(
         context.detoxDataStore.data.map {
             val stored = it[Keys.SESSION_DURATIONS]
             if (stored.isNullOrEmpty()) ALL_DURATIONS
-            else stored.mapNotNull(String::toIntOrNull).filter { d -> d in ALL_DURATIONS }
+            else stored.mapNotNull(String::toIntOrNull)
+                .filter { d -> d in 1..MAX_SESSION_DURATION }
                 .ifEmpty { ALL_DURATIONS }.toSet()
         }
 
