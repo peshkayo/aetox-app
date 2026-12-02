@@ -74,6 +74,8 @@
     <string name="settings_skip_limit">Пропусков задания в день</string>
     <string name="settings_durations">Доступные длительности сессий</string>
     <string name="settings_durations_hint">Минимум одна длительность должна остаться включённой</string>
+    <string name="dashboard_week_title">Активность за 7 дней</string>
+    <string name="dashboard_week_total">За неделю: %1$d сессий · %2$d мин</string>
     <string name="settings_reset_confirm">Удалить все сессии и попытки решений? Это действие нельзя отменить.</string>
 
     <!-- Permissions -->

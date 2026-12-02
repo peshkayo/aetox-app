@@ -207,20 +207,29 @@ fun SettingsScreen(
     }
 
     if (showResetDialog) {
-        AlertDialog(
-            onDismissRequest = { showResetDialog = false },
-            title = { Text(stringResource(R.string.settings_reset)) },
-            text = { Text(stringResource(R.string.settings_reset_confirm)) },
-            confirmButton = {
-                TextButton(onClick = { showResetDialog = false }) { Text("Отмена") }
-            },
-            dismissButton = {
-                TextButton(onClick = {
-                    // TODO(stage 3+): wire repository reset
-                    showResetDialog = false
-                }) { Text("Сбросить") }
-            },
-        )
+        val dialog: @Composable () -> Unit = {
+            AlertDialog(
+                onDismissRequest = { showResetDialog = false },
+                title = { Text(stringResource(R.string.settings_reset)) },
+                text = { Text(stringResource(R.string.settings_reset_confirm)) },
+                confirmButton = {
+                    TextButton(onClick = { showResetDialog = false }) { Text("Отмена") }
+                },
+                dismissButton = {
+                    TextButton(onClick = {
+                        // TODO(stage 3+): wire repository reset
+                        showResetDialog = false
+                    }) { Text("Сбросить") }
+                },
+            )
+        }
+        if (themeStyle == ThemeStyle.LiquidGlass) {
+            com.detox.app.presentation.theme.GlassDialog(onDismissRequest = { showResetDialog = false }) {
+                dialog()
+            }
+        } else {
+            dialog()
+        }
     }
 }
 

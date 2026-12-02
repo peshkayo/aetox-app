@@ -14,6 +14,7 @@ import com.detox.app.MainActivity
 import com.detox.app.R
 import com.detox.app.domain.session.AppState
 import com.detox.app.domain.session.SessionCoordinator
+import com.detox.app.widget.DetoxWidgetUpdater
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -86,6 +87,7 @@ class SessionForegroundService : Service() {
                 ?.remainingMs(android.os.SystemClock.elapsedRealtime())
             if (remaining == null || snap.state != AppState.ActiveSession) break
             updateTimerNotification(formatRemaining(remaining))
+            DetoxWidgetUpdater.update(this, snap)
             maybeShowEndingAlert(remaining)
             delay(1000)
         }

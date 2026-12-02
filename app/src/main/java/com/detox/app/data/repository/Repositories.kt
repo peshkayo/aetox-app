@@ -1,6 +1,7 @@
 package com.detox.app.data.repository
 
 import com.detox.app.data.local.dao.ControlledAppDao
+import com.detox.app.data.local.dao.DayStat
 import com.detox.app.data.local.dao.CooldownDao
 import com.detox.app.data.local.dao.EquationAttemptDao
 import com.detox.app.data.local.dao.SessionDao
@@ -40,6 +41,9 @@ class SessionRepository @Inject constructor(
 
     fun observeRecentSessions(limit: Int = 50): Flow<List<SessionEntity>> =
         sessionDao.observeRecent(limit)
+
+    fun observeDailyStats(sinceMs: Long): Flow<List<DayStat>> =
+        sessionDao.observeDailyStats(sinceMs)
 }
 
 @Singleton

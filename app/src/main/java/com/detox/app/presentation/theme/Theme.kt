@@ -52,6 +52,11 @@ private val GlassDark = darkColorScheme(
     background = Color(0xF211141B),
     surface = Color(0xF21E2330),
     surfaceVariant = Color(0xB32A3442),
+    surfaceContainerLowest = Color(0xF2131820),
+    surfaceContainerLow = Color(0xE61B222C),
+    surfaceContainer = Color(0xE6202836),
+    surfaceContainerHigh = Color(0xEB2A3442),
+    surfaceContainerHighest = Color(0xF2333D4C),
 )
 private val GlassLight = lightColorScheme(
     primary = Color(0xFF1565C0),
@@ -62,6 +67,11 @@ private val GlassLight = lightColorScheme(
     background = Color(0xF2F7F9FC),
     surface = Color(0xE6FFFFFF),
     surfaceVariant = Color(0xB3E4EAF2),
+    surfaceContainerLowest = Color(0xE6FFFFFF),
+    surfaceContainerLow = Color(0xDBF2F6FA),
+    surfaceContainer = Color(0xD6ECF1F7),
+    surfaceContainerHigh = Color(0xD0E6EDF4),
+    surfaceContainerHighest = Color(0xC9E0E9F2),
 )
 
 private val OceanLight = lightColorScheme(

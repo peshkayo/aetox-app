@@ -5,8 +5,10 @@ import android.content.Intent
 import android.os.Build
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.detox.app.data.local.dao.DayStat
 import com.detox.app.data.local.entity.ControlledAppEntity
 import com.detox.app.data.repository.ControlledAppsRepository
+import com.detox.app.data.repository.SessionRepository
 import com.detox.app.domain.math.DifficultyLevel
 import com.detox.app.domain.session.SessionCoordinator
 import com.detox.app.domain.session.SessionSnapshot
@@ -24,6 +26,14 @@ import javax.inject.Inject
 
 data class AppUsage(val packageName: String, val foregroundMsToday: Long?)
 
+/** One bar in the weekly activity chart. */
+data class DayBucket(
+    val label: String,
+    val sessions: Int,
+    val minutes: Int,
+    val isToday: Boolean,
+)
+
 data class DashboardUiState(
     val snapshot: SessionSnapshot = SessionSnapshot(),
     val controlledApps: List<ControlledAppEntity> = emptyList(),
@@ -31,6 +41,7 @@ data class DashboardUiState(
     val accessibilityEnabled: Boolean = false,
     val notificationsGranted: Boolean = true,
     val usageByPackage: Map<String, Long> = emptyMap(),
+    val weekStats: List<DayBucket> = emptyList(),
 ) {
     val currentLevel: DifficultyLevel
         get() = DifficultyLevel.forSessionNumber(snapshot.sessionsToday)
@@ -41,16 +52,30 @@ class DashboardViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val coordinator: SessionCoordinator,
     private val controlledAppsRepo: ControlledAppsRepository,
+    private val sessionRepo: SessionRepository,
     private val usageStats: UsageStatsProvider,
 ) : ViewModel() {
 
     private val permissions = MutableStateFlow(PermissionsSnapshot())
 
+    /** Start of the day 6 days ago — the window for the weekly chart. */
+    private val weekStartMs: Long = java.util.Calendar.getInstance().apply {
+        add(java.util.Calendar.DAY_OF_YEAR, -6)
+        set(java.util.Calendar.HOUR_OF_DAY, 0)
+        set(java.util.Calendar.MINUTE, 0)
+        set(java.util.Calendar.SECOND, 0)
+        set(java.util.Calendar.MILLISECOND, 0)
+    }.timeInMillis
+
+    private val dayFormat = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+    private val labelFormat = java.text.SimpleDateFormat("EEE", java.util.Locale("ru"))
+
     val uiState: StateFlow<DashboardUiState> = combine(
         coordinator.snapshot,
         controlledAppsRepo.observeAll(),
         permissions,
-    ) { snap, apps, perms ->
+        sessionRepo.observeDailyStats(weekStartMs),
+    ) { snap, apps, perms, stats ->
         DashboardUiState(
             snapshot = snap,
             controlledApps = apps,
@@ -60,8 +85,31 @@ class DashboardViewModel @Inject constructor(
             usageByPackage = if (perms.usageStats) {
                 usageStats.foregroundTimeToday(apps.map { it.packageName }.toSet())
             } else emptyMap(),
+            weekStats = buildWeekBuckets(stats),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), DashboardUiState())
+
+    /** Maps sparse DB rows onto the last 7 calendar days, oldest → today. */
+    private fun buildWeekBuckets(stats: List<DayStat>): List<DayBucket> {
+        val byDay = stats.associateBy { it.day }
+        val calendar = java.util.Calendar.getInstance()
+        return (6 downTo 0).map { back ->
+            calendar.timeInMillis = System.currentTimeMillis() - back * 86_400_000L
+            // Normalize to local midnight for a stable day key.
+            calendar.set(java.util.Calendar.HOUR_OF_DAY, 0)
+            calendar.set(java.util.Calendar.MINUTE, 0)
+            calendar.set(java.util.Calendar.SECOND, 0)
+            calendar.set(java.util.Calendar.MILLISECOND, 0)
+            val key = dayFormat.format(calendar.time)
+            val row = byDay[key]
+            DayBucket(
+                label = labelFormat.format(calendar.time).replaceFirstChar { it.uppercase() },
+                sessions = row?.sessions ?: 0,
+                minutes = row?.minutes ?: 0,
+                isToday = back == 0,
+            )
+        }
+    }
 
     init {
         viewModelScope.launch {

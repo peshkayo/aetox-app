@@ -47,7 +47,24 @@ interface SessionDao {
 
     @Query("SELECT * FROM sessions ORDER BY startedAt DESC LIMIT :limit")
     fun observeRecent(limit: Int): Flow<List<SessionEntity>>
+
+    @Query(
+        """SELECT strftime('%Y-%m-%d', startedAt / 1000, 'unixepoch', 'localtime') AS day,
+           COUNT(*) AS sessions,
+           COALESCE(SUM(plannedDurationSeconds), 0) / 60 AS minutes
+           FROM sessions
+           WHERE startedAt >= :sinceMs
+           GROUP BY day"""
+    )
+    fun observeDailyStats(sinceMs: Long): Flow<List<DayStat>>
 }
+
+/** Aggregated per-day session stats for the dashboard chart. */
+data class DayStat(
+    val day: String,
+    val sessions: Int,
+    val minutes: Int,
+)
 
 @Dao
 interface EquationAttemptDao {

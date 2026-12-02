@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.collectAsState
@@ -16,6 +17,7 @@ import com.detox.app.data.local.ThemePreference
 import com.detox.app.domain.session.SessionCoordinator
 import com.detox.app.presentation.navigation.DetoxNavHost
 import com.detox.app.presentation.theme.DetoxTheme
+import com.detox.app.presentation.theme.GlassBackground
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -44,7 +46,11 @@ class MainActivity : ComponentActivity() {
                 ThemePreference.Dark -> true
             }
             DetoxTheme(darkTheme = dark, style = themeStyle) {
-                Surface(modifier = Modifier.fillMaxSize()) {
+                Box(Modifier.fillMaxSize()) {
+                    if (themeStyle == com.detox.app.data.local.ThemeStyle.LiquidGlass) {
+                        GlassBackground(dark = dark)
+                    }
+                    Surface(modifier = Modifier.fillMaxSize()) {
                     val onboardingDone by androidx.compose.runtime.produceState<Boolean?>(
                         initialValue = null,
                     ) {
@@ -56,6 +62,7 @@ class MainActivity : ComponentActivity() {
                             coordinator = coordinator,
                             onboardingCompleted = onboardingDone == true,
                         )
+                    }
                     }
                 }
             }

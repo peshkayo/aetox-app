@@ -5,6 +5,7 @@ import com.detox.app.data.local.SettingsDataStore
 import com.detox.app.domain.session.AppState
 import com.detox.app.domain.session.SessionCoordinator
 import com.detox.app.platform.SessionForegroundService
+import com.detox.app.widget.DetoxWidgetUpdater
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -25,15 +26,16 @@ class DetoxApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        // Keep the session countdown service in sync with the state machine,
-        // regardless of which UI (if any) is currently visible.
+        // Keep the session countdown service and widget in sync with the
+        // state machine, regardless of which UI (if any) is visible.
         appScope.launch {
             coordinator.snapshot
-                .map { it.state == AppState.ActiveSession }
+                .map { it.state }
                 .distinctUntilChanged()
-                .collect { active ->
-                    if (active) SessionForegroundService.start(this@DetoxApp)
+                .collect { state ->
+                    if (state == AppState.ActiveSession) SessionForegroundService.start(this@DetoxApp)
                     else SessionForegroundService.stop(this@DetoxApp)
+                    DetoxWidgetUpdater.update(this@DetoxApp, coordinator.snapshot.value)
                 }
         }
         // Hydrate user-configurable values before restoring session state.

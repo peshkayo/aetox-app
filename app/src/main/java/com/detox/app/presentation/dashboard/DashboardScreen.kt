@@ -3,16 +3,20 @@ package com.detox.app.presentation.dashboard
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +28,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -120,6 +125,26 @@ fun DashboardScreen(
             }
         }
 
+        // --- Weekly activity chart ---
+        if (state.weekStats.isNotEmpty()) {
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        stringResource(R.string.dashboard_week_title),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    WeekChart(state.weekStats)
+                    val totalSessions = state.weekStats.sumOf { it.sessions }
+                    val totalMinutes = state.weekStats.sumOf { it.minutes }
+                    Text(
+                        stringResource(R.string.dashboard_week_total, totalSessions, totalMinutes),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+
         Text(stringResource(R.string.dashboard_controlled_apps), style = MaterialTheme.typography.titleMedium)
 
         if (state.controlledApps.isEmpty()) {
@@ -162,6 +187,47 @@ fun DashboardScreen(
             Text("+ " + stringResource(R.string.app_picker_title))
         }
         Spacer(Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun WeekChart(stats: List<DayBucket>) {
+    val maxSessions = stats.maxOf { it.sessions }.coerceAtLeast(1)
+    Row(
+        modifier = Modifier.fillMaxWidth().height(96.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        stats.forEach { day ->
+            Column(
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    contentAlignment = Alignment.BottomCenter,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .fillMaxHeight(
+                                if (day.sessions == 0) 0.03f
+                                else (day.sessions.toFloat() / maxSessions).coerceIn(0.08f, 1f)
+                            )
+                            .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
+                            .background(
+                                if (day.isToday) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+                            ),
+                    )
+                }
+                Text(
+                    day.label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (day.isToday) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
     }
 }
 
