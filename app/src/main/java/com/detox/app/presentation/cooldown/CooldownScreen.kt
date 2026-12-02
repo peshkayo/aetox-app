@@ -43,7 +43,7 @@ fun CooldownScreen(
     ) {
         Text(stringResource(R.string.cooldown_title), style = MaterialTheme.typography.headlineMedium)
         Text(
-            stringResource(R.string.cooldown_desc, com.detox.app.domain.session.SessionCoordinator.COOLDOWN_MINUTES),
+            stringResource(R.string.cooldown_desc, state.cooldownMinutes),
             style = MaterialTheme.typography.bodyLarge,
         )
         Text(

@@ -16,9 +16,9 @@ import javax.inject.Inject
 
 data class DurationUiState(
     val interceptedPackage: String? = null,
+    val durations: List<Int> = SessionCoordinator.ALLOWED_DURATIONS,
     val busy: Boolean = false,
 ) {
-    val durations = SessionCoordinator.ALLOWED_DURATIONS
     val maxMinutes = SessionCoordinator.MAX_SESSION_MINUTES
 }
 
@@ -29,7 +29,12 @@ class DurationViewModel @Inject constructor(
 ) : ViewModel() {
 
     val uiState: StateFlow<DurationUiState> = coordinator.snapshot
-        .map { DurationUiState(interceptedPackage = it.interceptedPackage) }
+        .map {
+            DurationUiState(
+                interceptedPackage = it.interceptedPackage,
+                durations = coordinator.sessionDurations.sorted(),
+            )
+        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), DurationUiState())
 
     fun startSession(minutes: Int, onStarted: () -> Unit) {

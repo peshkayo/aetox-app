@@ -50,19 +50,23 @@ class EquationViewModel @Inject constructor(
     private val skipsUsed = settings.equationSkipsUsedToday
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
+    private val skipLimit = settings.skipLimit
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SettingsDataStore.DEFAULT_SKIP_LIMIT)
+
     val uiState: StateFlow<EquationUiState> = combine(
         coordinator.snapshot,
         wrongAttempts,
         solved,
         skipsUsed,
-    ) { snap, wrong, done, skips ->
+        skipLimit,
+    ) { snap, wrong, done, skips, limit ->
         EquationUiState(
             equation = coordinator.currentEquation(),
             level = coordinator.currentDifficulty(),
             sessionsToday = snap.sessionsToday,
             wrongAttempts = wrong,
             solved = done,
-            skipsRemaining = (SessionCoordinator.MAX_SKIPS_PER_DAY - skips).coerceAtLeast(0),
+            skipsRemaining = (limit - skips).coerceAtLeast(0),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), EquationUiState())
 
@@ -85,7 +89,8 @@ class EquationViewModel @Inject constructor(
     fun skipChallenge() {
         viewModelScope.launch {
             val used = settings.equationSkipsUsedToday.first()
-            if (used >= SessionCoordinator.MAX_SKIPS_PER_DAY) return@launch
+            val limit = settings.skipLimit.first()
+            if (used >= limit) return@launch
             settings.recordEquationSkip()
             if (coordinator.startSession(SessionCoordinator.SKIP_DURATION_MINUTES)) {
                 val pkg = coordinator.snapshot.value.activeSession?.packageName

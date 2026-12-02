@@ -37,12 +37,13 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val themePref by settings.theme.collectAsState(initial = ThemePreference.System)
+            val themeStyle by settings.themeStyle.collectAsState(initial = com.detox.app.data.local.ThemeStyle.Dynamic)
             val dark = when (themePref) {
                 ThemePreference.System -> isSystemInDarkTheme()
                 ThemePreference.Light -> false
                 ThemePreference.Dark -> true
             }
-            DetoxTheme(darkTheme = dark) {
+            DetoxTheme(darkTheme = dark, style = themeStyle) {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     val onboardingDone by androidx.compose.runtime.produceState<Boolean?>(
                         initialValue = null,

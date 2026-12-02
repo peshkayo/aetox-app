@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +29,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.detox.app.R
 import com.detox.app.data.local.ThemePreference
+import com.detox.app.data.local.ThemeStyle
 
 @Composable
 fun SettingsScreen(
@@ -37,6 +37,10 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val theme by viewModel.theme.collectAsStateWithLifecycle()
+    val themeStyle by viewModel.themeStyle.collectAsStateWithLifecycle()
+    val cooldown by viewModel.cooldownMinutes.collectAsStateWithLifecycle()
+    val skipLimit by viewModel.skipLimit.collectAsStateWithLifecycle()
+    val durations by viewModel.sessionDurations.collectAsStateWithLifecycle()
     val apps by viewModel.controlledApps.collectAsStateWithLifecycle()
     var showResetDialog by remember { mutableStateOf(false) }
 
@@ -46,6 +50,7 @@ fun SettingsScreen(
     ) {
         Text(stringResource(R.string.settings_title), style = MaterialTheme.typography.headlineMedium)
 
+        // --- Theme mode ---
         Text(stringResource(R.string.settings_theme), style = MaterialTheme.typography.titleMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ThemePreference.entries.forEach { pref ->
@@ -65,6 +70,69 @@ fun SettingsScreen(
             }
         }
 
+        // --- Theme style ---
+        Text(stringResource(R.string.settings_theme_style), style = MaterialTheme.typography.titleMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ThemeStyle.entries.forEach { style ->
+                FilterChip(
+                    selected = themeStyle == style,
+                    onClick = { viewModel.setThemeStyle(style) },
+                    label = {
+                        Text(
+                            when (style) {
+                                ThemeStyle.Dynamic -> "Dynamic"
+                                ThemeStyle.Ocean -> "Ocean"
+                                ThemeStyle.Forest -> "Forest"
+                                ThemeStyle.Ember -> "Ember"
+                            }
+                        )
+                    },
+                )
+            }
+        }
+
+        // --- Cooldown duration ---
+        Text(stringResource(R.string.settings_cooldown), style = MaterialTheme.typography.titleMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(5, 10, 15, 30).forEach { minutes ->
+                FilterChip(
+                    selected = cooldown == minutes,
+                    onClick = { viewModel.setCooldownMinutes(minutes) },
+                    label = { Text("$minutes мин") },
+                )
+            }
+        }
+
+        // --- Daily skip limit ---
+        Text(stringResource(R.string.settings_skip_limit), style = MaterialTheme.typography.titleMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            (0..5).forEach { n ->
+                FilterChip(
+                    selected = skipLimit == n,
+                    onClick = { viewModel.setSkipLimit(n) },
+                    label = { Text("$n") },
+                )
+            }
+        }
+
+        // --- Session durations ---
+        Text(stringResource(R.string.settings_durations), style = MaterialTheme.typography.titleMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(1, 3, 5, 10).forEach { minutes ->
+                FilterChip(
+                    selected = minutes in durations,
+                    onClick = { viewModel.toggleSessionDuration(minutes) },
+                    label = { Text("$minutes мин") },
+                )
+            }
+        }
+        Text(
+            stringResource(R.string.settings_durations_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+
+        // --- Controlled apps ---
         Text(stringResource(R.string.settings_apps), style = MaterialTheme.typography.titleMedium)
         apps.forEach { app ->
             Card(Modifier.fillMaxWidth()) {
@@ -85,6 +153,7 @@ fun SettingsScreen(
             Text("+ " + stringResource(R.string.app_picker_title))
         }
 
+        // --- Permissions ---
         Text(stringResource(R.string.settings_permissions), style = MaterialTheme.typography.titleMedium)
         val context = androidx.compose.ui.platform.LocalContext.current
         OutlinedButton(onClick = {
@@ -94,6 +163,7 @@ fun SettingsScreen(
             context.startActivity(android.content.Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS))
         }, modifier = Modifier.fillMaxWidth()) { Text("Доступ к статистике использования") }
 
+        // --- Privacy ---
         Text(stringResource(R.string.settings_privacy), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.settings_privacy_desc), style = MaterialTheme.typography.bodyMedium)
 

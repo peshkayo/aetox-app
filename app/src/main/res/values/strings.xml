@@ -66,6 +66,11 @@
     <string name="settings_privacy">Конфиденциальность</string>
     <string name="settings_privacy_desc">Все данные хранятся только на устройстве. Δetox не отправляет ничего на сервер и не читает содержимое экрана.</string>
     <string name="settings_reset">Сбросить статистику</string>
+    <string name="settings_theme_style">Стиль оформления</string>
+    <string name="settings_cooldown">Перерыв после сессии</string>
+    <string name="settings_skip_limit">Пропусков задания в день</string>
+    <string name="settings_durations">Доступные длительности сессий</string>
+    <string name="settings_durations_hint">Минимум одна длительность должна остаться включённой</string>
     <string name="settings_reset_confirm">Удалить все сессии и попытки решений? Это действие нельзя отменить.</string>
 
     <!-- Permissions -->

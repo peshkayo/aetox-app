@@ -13,7 +13,10 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-data class CooldownUiState(val remainingSeconds: Long = 0)
+data class CooldownUiState(
+    val remainingSeconds: Long = 0,
+    val cooldownMinutes: Int = SessionCoordinator.COOLDOWN_MINUTES,
+)
 
 @HiltViewModel
 class CooldownViewModel @Inject constructor(
@@ -26,7 +29,10 @@ class CooldownViewModel @Inject constructor(
         val remainingMs = if (snap.cooldownEndsAtMs > 0) {
             (snap.cooldownEndsAtMs - now).coerceAtLeast(0)
         } else snap.cooldownRemainingMs
-        CooldownUiState(remainingSeconds = remainingMs / 1000)
+        CooldownUiState(
+            remainingSeconds = remainingMs / 1000,
+            cooldownMinutes = coordinator.cooldownMinutes,
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), CooldownUiState())
 
     init {

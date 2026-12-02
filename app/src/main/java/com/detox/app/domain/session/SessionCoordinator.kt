@@ -53,6 +53,13 @@ class SessionCoordinator(
     private var currentLevel: DifficultyLevel = DifficultyLevel.Easy
 
     /**
+     * User-configurable values, synced from DataStore by the app layer
+     * (see DetoxApp/SettingsViewModel). Defaults match the spec.
+     */
+    @Volatile var cooldownMinutes: Int = COOLDOWN_MINUTES
+    @Volatile var sessionDurations: Set<Int> = ALLOWED_DURATIONS.toSet()
+
+    /**
      * Called by the accessibility layer when a controlled package reaches the
      * foreground. Returns true when the launch should be allowed right now
      * (active session covers it), false when the user must pass the barrier.
@@ -112,7 +119,7 @@ class SessionCoordinator(
         val snap = _snapshot.value
         val pkg = pendingPackage ?: return false
         if (snap.activeSession != null || snap.isCooldownActive) return false
-        if (durationMinutes !in ALLOWED_DURATIONS) return false
+        if (durationMinutes !in sessionDurations) return false
 
         val level = currentLevel
         val nowElapsed = elapsedClock()
@@ -234,7 +241,8 @@ class SessionCoordinator(
         val snap = _snapshot.value
         val active = snap.activeSession ?: return
         store.updateSessionStatus(active.sessionId, "completed", wallClock())
-        val endsAt = wallClock() + COOLDOWN_MINUTES * 60_000L
+        val cooldownMs = cooldownMinutes.coerceAtLeast(1) * 60_000L
+        val endsAt = wallClock() + cooldownMs
         store.insertCooldown(
             CooldownEntity(wallClock(), endsAt, active.sessionId)
         )
@@ -246,7 +254,7 @@ class SessionCoordinator(
             sessionsToday = sessionsToday,
             interceptedPackage = null,
             activeSession = null,
-            cooldownRemainingMs = COOLDOWN_MINUTES * 60_000L,
+            cooldownRemainingMs = cooldownMs,
             cooldownEndsAtMs = endsAt,
         )
     }
