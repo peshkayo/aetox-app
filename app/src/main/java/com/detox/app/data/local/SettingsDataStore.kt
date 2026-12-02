@@ -18,7 +18,7 @@ private val Context.detoxDataStore by preferencesDataStore(name = "detox_setting
 enum class ThemePreference { System, Light, Dark }
 
 /** Color style presets; Dynamic follows the system palette (Material You). */
-enum class ThemeStyle { Dynamic, Ocean, Forest, Ember }
+enum class ThemeStyle { Dynamic, Material, Basic, LiquidGlass, Ocean, Forest, Ember }
 
 /** Small non-relational settings kept in DataStore (per spec: don't duplicate Room state). */
 @Singleton

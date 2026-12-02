@@ -2,6 +2,8 @@ package com.detox.app.presentation.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,6 +33,7 @@ import com.detox.app.R
 import com.detox.app.data.local.ThemePreference
 import com.detox.app.data.local.ThemeStyle
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     onPickApps: () -> Unit = {},
@@ -72,21 +75,12 @@ fun SettingsScreen(
 
         // --- Theme style ---
         Text(stringResource(R.string.settings_theme_style), style = MaterialTheme.typography.titleMedium)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ThemeStyle.entries.forEach { style ->
                 FilterChip(
                     selected = themeStyle == style,
                     onClick = { viewModel.setThemeStyle(style) },
-                    label = {
-                        Text(
-                            when (style) {
-                                ThemeStyle.Dynamic -> "Dynamic"
-                                ThemeStyle.Ocean -> "Ocean"
-                                ThemeStyle.Forest -> "Forest"
-                                ThemeStyle.Ember -> "Ember"
-                            }
-                        )
-                    },
+                    label = { Text(styleLabel(style)) },
                 )
             }
         }
@@ -188,4 +182,14 @@ fun SettingsScreen(
             },
         )
     }
+}
+
+private fun styleLabel(style: ThemeStyle): String = when (style) {
+    ThemeStyle.Dynamic -> "Системная"
+    ThemeStyle.Material -> "Material"
+    ThemeStyle.Basic -> "Basic"
+    ThemeStyle.LiquidGlass -> "Liquid Glass"
+    ThemeStyle.Ocean -> "Ocean"
+    ThemeStyle.Forest -> "Forest"
+    ThemeStyle.Ember -> "Ember"
 }

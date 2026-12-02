@@ -14,6 +14,53 @@ import com.detox.app.data.local.ThemeStyle
 // Named palettes — used when the user picks a style other than Dynamic.
 // Each is a calm, muted scheme that fits the app's "no shame" tone.
 
+private val MaterialDark = darkColorScheme()
+private val MaterialLight = lightColorScheme()
+
+// Basic: flat neutral — near-monochrome, no tint.
+private val BasicDark = darkColorScheme(
+    primary = Color(0xFFE0E0E0),
+    onPrimary = Color(0xFF1C1B1F),
+    primaryContainer = Color(0xFF3A393D),
+    onPrimaryContainer = Color(0xFFE0E0E0),
+    secondary = Color(0xFFB0B0B0),
+    background = Color(0xFF121212),
+    surface = Color(0xFF1E1E1E),
+    surfaceVariant = Color(0xFF2A2A2A),
+)
+private val BasicLight = lightColorScheme(
+    primary = Color(0xFF3D3D3D),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFFE3E3E3),
+    onPrimaryContainer = Color(0xFF1C1B1F),
+    secondary = Color(0xFF555555),
+    background = Color(0xFFFAFAFA),
+    surface = Color(0xFFFFFFFF),
+    surfaceVariant = Color(0xFFECECEC),
+)
+
+// Liquid Glass: frosted translucent surfaces + extra-rounded shapes.
+private val GlassDark = darkColorScheme(
+    primary = Color(0xFF9EC3FF),
+    onPrimary = Color(0xFF0A3261),
+    primaryContainer = Color(0xB323477A),
+    onPrimaryContainer = Color(0xFFD6E4FF),
+    secondary = Color(0xFFB9C6DA),
+    background = Color(0xF211141B),
+    surface = Color(0xF21E2330),
+    surfaceVariant = Color(0xB32A3442),
+)
+private val GlassLight = lightColorScheme(
+    primary = Color(0xFF1565C0),
+    onPrimary = Color.White,
+    primaryContainer = Color(0xB3D6E4FF),
+    onPrimaryContainer = Color(0xFF001A41),
+    secondary = Color(0xFF535F70),
+    background = Color(0xF2F7F9FC),
+    surface = Color(0xE6FFFFFF),
+    surfaceVariant = Color(0xB3E4EAF2),
+)
+
 private val OceanLight = lightColorScheme(
     primary = Color(0xFF1565C0),
     onPrimary = Color.White,
@@ -89,6 +136,9 @@ fun DetoxTheme(
                 dynamicLightColorScheme(context)
             }
         }
+        ThemeStyle.Material -> if (darkTheme) MaterialDark else MaterialLight
+        ThemeStyle.Basic -> if (darkTheme) BasicDark else BasicLight
+        ThemeStyle.LiquidGlass -> if (darkTheme) GlassDark else GlassLight
         ThemeStyle.Ocean -> if (darkTheme) OceanDark else OceanLight
         ThemeStyle.Forest -> if (darkTheme) ForestDark else ForestLight
         ThemeStyle.Ember -> if (darkTheme) EmberDark else EmberLight
