@@ -18,7 +18,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Card
+import com.detox.app.presentation.theme.GlassCard
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -95,7 +95,7 @@ fun DashboardScreen(
         }
 
         if (state.snapshot.isCooldownActive) {
-            Card(modifier = Modifier.fillMaxWidth()) {
+            GlassCard(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         stringResource(R.string.dashboard_cooldown, formatDuration(state.snapshot.cooldownRemainingMs)),
@@ -105,7 +105,7 @@ fun DashboardScreen(
             }
         }
 
-        Card(modifier = Modifier.fillMaxWidth()) {
+        GlassCard(modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     stringResource(R.string.dashboard_sessions, state.snapshot.sessionsToday),
@@ -127,7 +127,7 @@ fun DashboardScreen(
 
         // --- Weekly activity chart ---
         if (state.weekStats.isNotEmpty()) {
-            Card(modifier = Modifier.fillMaxWidth()) {
+            GlassCard(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
                         stringResource(R.string.dashboard_week_title),
@@ -157,7 +157,7 @@ fun DashboardScreen(
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(state.controlledApps, key = { it.packageName }) { app ->
                     val usageMs = state.usageByPackage[app.packageName]
-                    Card(Modifier.fillMaxWidth()) {
+                    GlassCard(Modifier.fillMaxWidth()) {
                         Row(
                             Modifier.padding(16.dp).fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -238,7 +238,7 @@ private fun PermissionCard(
     actionLabel: String,
     onAction: () -> Unit,
 ) {
-    Card(Modifier.fillMaxWidth()) {
+    GlassCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, style = MaterialTheme.typography.titleSmall)
             Text(desc, style = MaterialTheme.typography.bodySmall,

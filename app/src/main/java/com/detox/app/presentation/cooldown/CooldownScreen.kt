@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import com.detox.app.presentation.theme.GlassCard
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -54,7 +54,7 @@ fun CooldownScreen(
 
         Text(stringResource(R.string.cooldown_alternatives_title), style = MaterialTheme.typography.titleMedium)
         alternatives.forEach { res ->
-            Card(Modifier.fillMaxWidth()) {
+            GlassCard(Modifier.fillMaxWidth()) {
                 ListItem(headlineContent = { Text(stringResource(res)) })
             }
         }

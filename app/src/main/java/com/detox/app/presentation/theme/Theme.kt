@@ -9,10 +9,15 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.detox.app.data.local.ThemeStyle
+
+/** True when the Liquid Glass style is active — lets components adapt. */
+val LocalLiquidGlass = staticCompositionLocalOf { false }
 
 // Named palettes — used when the user picks a style other than Dynamic.
 // Each is a calm, muted scheme that fits the app's "no shame" tone.
@@ -187,5 +192,7 @@ fun DetoxTheme(
         ThemeStyle.Basic -> BasicShapes
         else -> DefaultShapes
     }
-    MaterialTheme(colorScheme = colorScheme, shapes = shapes, content = content)
+    CompositionLocalProvider(LocalLiquidGlass provides (style == ThemeStyle.LiquidGlass)) {
+        MaterialTheme(colorScheme = colorScheme, shapes = shapes, content = content)
+    }
 }
