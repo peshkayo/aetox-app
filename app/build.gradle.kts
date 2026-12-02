@@ -1,9 +1,18 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
+}
+
+// Release signing credentials live in local.properties (gitignored) —
+// see AGENTS.md / AI_CONTEXT.md. Never commit the keystore or passwords.
+val localProps = Properties().apply {
+    val f = rootProject.file("local.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
 }
 
 android {
@@ -18,6 +27,15 @@ android {
         versionName = "0.1.0"
     }
 
+    signingConfigs {
+        create("release") {
+            storeFile = localProps.getProperty("detox.storeFile")?.let { rootProject.file(it) }
+            storePassword = localProps.getProperty("detox.storePassword")
+            keyAlias = localProps.getProperty("detox.keyAlias")
+            keyPassword = localProps.getProperty("detox.keyPassword")
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
@@ -25,6 +43,11 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            // Only sign when credentials are configured; otherwise the APK
+            // stays unsigned and can't be installed — fail loudly instead.
+            if (localProps.getProperty("detox.storeFile") != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 
