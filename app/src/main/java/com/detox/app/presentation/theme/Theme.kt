@@ -74,33 +74,38 @@ private val GlassLight = lightColorScheme(
     surfaceContainerHighest = Color(0xC9E0E9F2),
 )
 
+// Ocean: deep sea blue + teal accents.
 private val OceanLight = lightColorScheme(
-    primary = Color(0xFF1565C0),
+    primary = Color(0xFF00695C),
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFD6E4FF),
-    onPrimaryContainer = Color(0xFF001A41),
-    secondary = Color(0xFF535F70),
-    background = Color(0xFFF7F9FC),
-    surface = Color(0xFFF7F9FC),
+    primaryContainer = Color(0xFF9CF2E4),
+    onPrimaryContainer = Color(0xFF00201C),
+    secondary = Color(0xFF4A6363),
+    tertiary = Color(0xFF1E5FA8),
+    background = Color(0xFFF2F9F8),
+    surface = Color(0xFFF2F9F8),
 )
 private val OceanDark = darkColorScheme(
-    primary = Color(0xFF9EC3FF),
-    onPrimary = Color(0xFF0A3261),
-    primaryContainer = Color(0xFF23477A),
-    onPrimaryContainer = Color(0xFFD6E4FF),
-    secondary = Color(0xFFB9C6DA),
-    background = Color(0xFF10141B),
-    surface = Color(0xFF10141B),
+    primary = Color(0xFF7CD9C6),
+    onPrimary = Color(0xFF003730),
+    primaryContainer = Color(0xFF005048),
+    onPrimaryContainer = Color(0xFF9CF2E4),
+    secondary = Color(0xFFB1CBC9),
+    tertiary = Color(0xFFA8C8FF),
+    background = Color(0xFF0B1514),
+    surface = Color(0xFF0B1514),
 )
 
+// Forest: deep green + moss/lime accents.
 private val ForestLight = lightColorScheme(
-    primary = Color(0xFF2E7D32),
+    primary = Color(0xFF1B5E20),
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFC8E6C9),
-    onPrimaryContainer = Color(0xFF0B3D0E),
-    secondary = Color(0xFF4B6452),
-    background = Color(0xFFF5F9F4),
-    surface = Color(0xFFF5F9F4),
+    primaryContainer = Color(0xFFA5D6A7),
+    onPrimaryContainer = Color(0xFF072711),
+    secondary = Color(0xFF4C6350),
+    tertiary = Color(0xFF7A5800),
+    background = Color(0xFFF1F8F1),
+    surface = Color(0xFFF1F8F1),
 )
 private val ForestDark = darkColorScheme(
     primary = Color(0xFF9BD6A4),
@@ -108,27 +113,31 @@ private val ForestDark = darkColorScheme(
     primaryContainer = Color(0xFF2C5B33),
     onPrimaryContainer = Color(0xFFC8E6C9),
     secondary = Color(0xFFB7CCB9),
-    background = Color(0xFF101510),
-    surface = Color(0xFF101510),
+    tertiary = Color(0xFFE8C468),
+    background = Color(0xFF0E1510),
+    surface = Color(0xFF0E1510),
 )
 
+// Ember: burnt orange + red accents.
 private val EmberLight = lightColorScheme(
-    primary = Color(0xFFC85A00),
+    primary = Color(0xFFBF360C),
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFFFDCC2),
-    onPrimaryContainer = Color(0xFF3E1500),
-    secondary = Color(0xFF77574E),
-    background = Color(0xFFFBF6F2),
-    surface = Color(0xFFFBF6F2),
+    primaryContainer = Color(0xFFFFDBCF),
+    onPrimaryContainer = Color(0xFF380D00),
+    secondary = Color(0xFF77574F),
+    tertiary = Color(0xFF8E24AA),
+    background = Color(0xFFFBF4F1),
+    surface = Color(0xFFFBF4F1),
 )
 private val EmberDark = darkColorScheme(
-    primary = Color(0xFFFFB77A),
-    onPrimary = Color(0xFF4A2800),
-    primaryContainer = Color(0xFF703C00),
-    onPrimaryContainer = Color(0xFFFFDCC2),
+    primary = Color(0xFFFFB59D),
+    onPrimary = Color(0xFF4A1500),
+    primaryContainer = Color(0xFF7A2E12),
+    onPrimaryContainer = Color(0xFFFFDBCF),
     secondary = Color(0xFFE0BFAC),
-    background = Color(0xFF17120F),
-    surface = Color(0xFF17120F),
+    tertiary = Color(0xFFD0A6F7),
+    background = Color(0xFF16100E),
+    surface = Color(0xFF16100E),
 )
 
 private val DefaultDark = darkColorScheme()
