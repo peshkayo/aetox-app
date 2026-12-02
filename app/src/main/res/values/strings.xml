@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Δetox</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_title">Δetox</string>
+    <string name="onboarding_subtitle">Осознанный барьер перед короткими видео и соцсетями</string>
+    <string name="onboarding_desc">Когда вы открываете приложение из списка контроля, Δetox попросит решить несложную математическую задачу, затем вы сами выберете короткую сессию — не больше 10 минут. После сессии действует пауза 10 минут.</string>
+    <string name="onboarding_permissions_title">Разрешения Android</string>
+    <string name="onboarding_permissions_desc">Для работы нужны два системных разрешения. Δetox не читает содержимое экрана, текст, пароли и нажатия клавиш — всё хранится только на устройстве.</string>
+    <string name="onboarding_accessibility">Accessibility Service — замечает открытие контролируемых приложений и возвращает вас в Δetox, если сессии нет.</string>
+    <string name="onboarding_usage_stats">Доступ к статистике использования — для подсчёта времени сегодня (необязательно).</string>
+    <string name="onboarding_pick_apps">Выбрать приложения для контроля</string>
+    <string name="onboarding_continue">Продолжить</string>
+
+    <!-- Dashboard -->
+    <string name="dashboard_title">Сегодня</string>
+    <string name="dashboard_sessions">Сессий сегодня: %1$d</string>
+    <string name="dashboard_level">Уровень сложности: %1$s</string>
+    <string name="dashboard_cooldown">Пауза ещё: %1$s</string>
+    <string name="dashboard_controlled_apps">Контролируемые приложения</string>
+    <string name="dashboard_no_apps">Пока нет приложений в списке контроля</string>
+    <string name="dashboard_stats_unavailable">Статистика использования недоступна — выдайте разрешение «Доступ к данным об использовании» в настройках.</string>
+    <string name="dashboard_permissions_needed">Требуются разрешения</string>
+    <string name="dashboard_open_settings">Настройки</string>
+    <string name="dashboard_history">История</string>
+
+    <!-- Equation -->
+    <string name="equation_title">Решите, чтобы продолжить</string>
+    <string name="equation_hint">Вычислите дискриминант D = b² − 4ac</string>
+    <string name="equation_submit">Проверить</string>
+    <string name="equation_wrong">Не совсем — вот новая задача</string>
+    <string name="equation_session_info">Сегодня это сессия №%1$d · %2$s</string>
+    <string name="equation_skip">Пропустить задание · осталось %1$d</string>
+
+    <!-- Duration -->
+    <string name="duration_title">Выберите длительность</string>
+    <string name="duration_for_app">Приложение: %1$s</string>
+    <string name="duration_max_note">Максимум — 10 минут</string>
+    <string name="duration_start">Начать сессию</string>
+
+    <!-- Session -->
+    <string name="session_title">Сессия активна</string>
+    <string name="session_remaining">Осталось: %1$s</string>
+    <string name="session_ending_title">Сессия заканчивается</string>
+    <string name="session_stop">Завершить раньше</string>
+
+    <!-- Cooldown -->
+    <string name="cooldown_title">Время вышло</string>
+    <string name="cooldown_desc">Сессия завершена. Пауза %1$d мин — это помогает не открывать приложение на автомате.</string>
+    <string name="cooldown_remaining">До следующей сессии: %1$s</string>
+    <string name="cooldown_alternatives_title">Чем заняться вместо этого?</string>
+
+    <!-- History -->
+    <string name="history_title">История сессий</string>
+    <string name="history_empty">Сессий пока не было</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Настройки</string>
+    <string name="settings_theme">Тема</string>
+    <string name="settings_theme_system">Системная</string>
+    <string name="settings_theme_light">Светлая</string>
+    <string name="settings_theme_dark">Тёмная</string>
+    <string name="settings_apps">Приложения под контролем</string>
+    <string name="settings_permissions">Разрешения</string>
+    <string name="settings_privacy">Конфиденциальность</string>
+    <string name="settings_privacy_desc">Все данные хранятся только на устройстве. Δetox не отправляет ничего на сервер и не читает содержимое экрана.</string>
+    <string name="settings_reset">Сбросить статистику</string>
+    <string name="settings_reset_confirm">Удалить все сессии и попытки решений? Это действие нельзя отменить.</string>
+
+    <!-- Permissions -->
+    <string name="perm_accessibility_title">Accessibility Service не включён</string>
+    <string name="perm_accessibility_desc">Без него Δetox не заметит открытие контролируемых приложений. Сервис не читает экран, текст и пароли.</string>
+    <string name="perm_notifications_title">Уведомления выключены</string>
+    <string name="perm_notifications_desc">Нужно для показа таймера активной сессии.</string>
+    <string name="perm_usage_title">Статистика использования недоступна</string>
+    <string name="perm_usage_desc">Чтобы видеть время сегодня, выдайте «Доступ к данным об использовании» в системных настройках.</string>
+    <string name="perm_open_settings">Открыть настройки</string>
+    <string name="perm_grant">Разрешить</string>
+
+    <!-- App picker -->
+    <string name="app_picker_title">Выберите приложения</string>
+    <string name="app_picker_search">Поиск приложений…</string>
+
+    <!-- Alternatives -->
+    <string name="alt_cpp">Решить задачу по C++</string>
+    <string name="alt_math">Повторить математику или физику</string>
+    <string name="alt_read">Почитать</string>
+    <string name="alt_project">Продолжить свой проект</string>
+    <string name="alt_break">Сделать перерыв от экрана</string>
+</resources>

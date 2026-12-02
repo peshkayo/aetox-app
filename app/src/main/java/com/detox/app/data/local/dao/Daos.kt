@@ -1,0 +1,71 @@
+package com.detox.app.data.local.dao
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import com.detox.app.data.local.entity.ControlledAppEntity
+import com.detox.app.data.local.entity.CooldownEntity
+import com.detox.app.data.local.entity.EquationAttemptEntity
+import com.detox.app.data.local.entity.SessionEntity
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface ControlledAppDao {
+    @Query("SELECT * FROM controlled_apps ORDER BY displayName")
+    fun observeAll(): Flow<List<ControlledAppEntity>>
+
+    @Query("SELECT * FROM controlled_apps WHERE enabled = 1")
+    fun observeEnabled(): Flow<List<ControlledAppEntity>>
+
+    @Query("SELECT * FROM controlled_apps")
+    suspend fun getAll(): List<ControlledAppEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(app: ControlledAppEntity)
+
+    @Query("UPDATE controlled_apps SET enabled = :enabled WHERE packageName = :packageName")
+    suspend fun setEnabled(packageName: String, enabled: Boolean)
+
+    @Query("DELETE FROM controlled_apps WHERE packageName = :packageName")
+    suspend fun delete(packageName: String)
+}
+
+@Dao
+interface SessionDao {
+    @Insert
+    suspend fun insert(session: SessionEntity): Long
+
+    @Query("SELECT * FROM sessions WHERE status = 'active' LIMIT 1")
+    suspend fun getActiveSession(): SessionEntity?
+
+    @Query("UPDATE sessions SET status = :status, endedAt = :endedAt WHERE id = :id")
+    suspend fun updateStatus(id: Long, status: String, endedAt: Long?)
+
+    @Query("SELECT COUNT(*) FROM sessions WHERE date(startedAt / 1000, 'unixepoch', 'localtime') = date('now', 'localtime')")
+    suspend fun countSessionsToday(): Int
+
+    @Query("SELECT * FROM sessions ORDER BY startedAt DESC LIMIT :limit")
+    fun observeRecent(limit: Int): Flow<List<SessionEntity>>
+}
+
+@Dao
+interface EquationAttemptDao {
+    @Insert
+    suspend fun insert(attempt: EquationAttemptEntity): Long
+
+    @Query("SELECT COUNT(*) FROM equation_attempts WHERE date(createdAt / 1000, 'unixepoch', 'localtime') = date('now', 'localtime') AND isCorrect = 1")
+    suspend fun countCorrectToday(): Int
+}
+
+@Dao
+interface CooldownDao {
+    @Insert
+    suspend fun insert(cooldown: CooldownEntity): Long
+
+    @Query("SELECT * FROM cooldowns ORDER BY endsAt DESC LIMIT 1")
+    suspend fun getLatest(): CooldownEntity?
+
+    @Query("DELETE FROM cooldowns")
+    suspend fun clear()
+}

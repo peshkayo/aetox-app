@@ -1,0 +1,13 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Stylized delta / leaf mark -->
+    <path
+        android:fillColor="#A8C7FA"
+        android:pathData="M54,30 L78,78 L54,66 L30,78 Z" />
+    <path
+        android:fillColor="#1B1B1F"
+        android:pathData="M54,42 L68,68 L54,60 L40,68 Z" />
+</vector>
