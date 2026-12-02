@@ -24,6 +24,10 @@ Android-приложение (Kotlin + Jetpack Compose + Material 3), локал
 ```bash
 export JAVA_HOME=~/jdk-17.0.21.1+2 ANDROID_HOME=~/android-sdk
 ./gradlew assembleDebug      # сборка APK -> app/build/outputs/apk/debug/
+./gradlew assembleRelease    # подписанный release (нужен local.properties:
+                           # detox.storeFile/storePassword/keyAlias/keyPassword,
+                           # keystore лежит в ~/detox-release.jks, НЕ в репо)
+gh release create vX.Y.Z app/build/outputs/apk/release/app-release.apk --title "..." --notes "..."
 ./gradlew test               # unit-тесты (JVM): math engine + SessionCoordinator
 ./gradlew connectedDebugAndroidTest  # инструментальные тесты (нужно устройство)
 ```
