@@ -4,7 +4,9 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import java.io.File
+import android.content.ContentValues
+import android.os.Build
+import android.provider.MediaStore
 import android.graphics.Bitmap
 import com.detox.app.data.local.DetoxDatabase
 import com.detox.app.domain.session.AppState
@@ -55,13 +57,25 @@ class TimerFlowTest {
 
     private fun capture(name: String) {
         compose.waitForIdle()
-        val dir = checkNotNull(activity.getExternalFilesDir("test-screenshots"))
-        dir.mkdirs()
+        // Gradle uninstalls the app after a connected test, deleting its private
+        // files. MediaStore retains the synthetic QA images on the isolated
+        // emulator long enough for adb to export them.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+        val resolver = activity.contentResolver
+        val uri = checkNotNull(resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, ContentValues().apply {
+            put(MediaStore.Images.Media.DISPLAY_NAME, "$name.png")
+            put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+            put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/AetoxVerification")
+            put(MediaStore.Images.Media.IS_PENDING, 1)
+        }))
         val bitmap = checkNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot())
         try {
-            File(dir, "$name.png").outputStream().use { out ->
+            checkNotNull(resolver.openOutputStream(uri)).use { out ->
                 check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, out))
             }
+            check(resolver.update(uri, ContentValues().apply {
+                put(MediaStore.Images.Media.IS_PENDING, 0)
+            }, null, null) == 1)
         } finally { bitmap.recycle() }
     }
 
