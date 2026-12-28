@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import com.detox.app.presentation.theme.GlassCard
+import com.detox.app.presentation.theme.StyledCard
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -105,6 +105,7 @@ fun AppPickerScreen(
     Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.app_picker_title), style = MaterialTheme.typography.headlineMedium)
         OutlinedTextField(
+            shape = MaterialTheme.shapes.small,
             value = query,
             onValueChange = { query = it },
             placeholder = { Text(stringResource(R.string.app_picker_search)) },
@@ -125,7 +126,7 @@ fun AppPickerScreen(
 
 @Composable
 private fun AppRow(app: InstalledApp, selected: Boolean, onToggle: () -> Unit) {
-    GlassCard(onClick = onToggle, modifier = Modifier.fillMaxWidth()) {
+    StyledCard(onClick = onToggle, modifier = Modifier.fillMaxWidth()) {
         Row(
             Modifier.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,

@@ -1,9 +1,13 @@
 package com.detox.app.presentation.theme
 
+import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -12,158 +16,177 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.detox.app.data.local.ThemeStyle
 
-/** True when the Liquid Glass style is active — lets components adapt. */
-val LocalLiquidGlass = staticCompositionLocalOf { false }
+val LocalThemeStyle = staticCompositionLocalOf { ThemeStyle.Dynamic }
+val LocalDarkTheme = staticCompositionLocalOf { false }
 
-// Named palettes — used when the user picks a style other than Dynamic.
-// Each is a calm, muted scheme that fits the app's "no shame" tone.
+private fun contrastColor(color: Color): Color =
+    if (color.luminance() > 0.179f) Color.Black else Color.White
 
-private val MaterialDark = darkColorScheme()
-private val MaterialLight = lightColorScheme()
+// All surface/container roles use the same individual palette, including
+// dialogs, switches, selected chips and text. No default purple role leakage.
+private fun palette(
+    dark: Boolean,
+    background: Long,
+    surface: Long,
+    ink: Long,
+    accent: Long,
+    secondary: Long,
+    tertiary: Long,
+): ColorScheme {
+    val bg = Color(background)
+    val panel = Color(surface)
+    val text = Color(ink)
+    val primary = Color(accent)
+    val secondaryColor = Color(secondary)
+    val tertiaryColor = Color(tertiary)
+    val error = if (dark) Color(0xFFFFB4AB) else Color(0xFFAC2720)
+    val errContainer = lerp(bg, error, 0.16f)
+    fun container(color: Color) = lerp(panel, color, if (dark) 0.22f else 0.13f)
+    val base = if (dark) darkColorScheme() else lightColorScheme()
+    fun fixed(color: Color) = lerp(color, Color.White, .58f)
+    fun fixedDim(color: Color) = lerp(color, Color.White, .42f)
+    return base.copy(
+        primary = primary,
+        onPrimary = contrastColor(primary),
+        primaryContainer = container(primary),
+        onPrimaryContainer = text,
+        secondary = secondaryColor,
+        onSecondary = contrastColor(secondaryColor),
+        secondaryContainer = container(secondaryColor),
+        onSecondaryContainer = text,
+        tertiary = tertiaryColor,
+        onTertiary = contrastColor(tertiaryColor),
+        tertiaryContainer = container(tertiaryColor),
+        onTertiaryContainer = text,
+        error = error,
+        onError = contrastColor(error),
+        errorContainer = errContainer,
+        onErrorContainer = text,
+        background = bg,
+        onBackground = text,
+        surface = panel,
+        onSurface = text,
+        surfaceVariant = lerp(panel, text, 0.08f),
+        onSurfaceVariant = lerp(text, panel, if (dark) 0.23f else 0.24f),
+        surfaceTint = primary,
+        outline = lerp(text, panel, 0.44f),
+        outlineVariant = lerp(text, panel, 0.83f),
+        inverseSurface = text,
+        inverseOnSurface = bg,
+        inversePrimary = if (dark) lerp(primary, Color.Black, .45f) else lerp(primary, Color.White, .45f),
+        scrim = Color.Black,
+        surfaceDim = lerp(bg, Color.Black, if (dark) .12f else .05f),
+        surfaceBright = lerp(panel, Color.White, if (dark) .08f else .6f),
+        surfaceContainerLowest = bg,
+        surfaceContainerLow = lerp(bg, panel, .75f),
+        surfaceContainer = panel,
+        surfaceContainerHigh = lerp(panel, text, .045f),
+        surfaceContainerHighest = lerp(panel, text, .075f),
+        primaryFixed = fixed(primary),
+        primaryFixedDim = fixedDim(primary),
+        onPrimaryFixed = contrastColor(fixedDim(primary)),
+        onPrimaryFixedVariant = contrastColor(fixedDim(primary)),
+        secondaryFixed = fixed(secondaryColor),
+        secondaryFixedDim = fixedDim(secondaryColor),
+        onSecondaryFixed = contrastColor(fixedDim(secondaryColor)),
+        onSecondaryFixedVariant = contrastColor(fixedDim(secondaryColor)),
+        tertiaryFixed = fixed(tertiaryColor),
+        tertiaryFixedDim = fixedDim(tertiaryColor),
+        onTertiaryFixed = contrastColor(fixedDim(tertiaryColor)),
+        onTertiaryFixedVariant = contrastColor(fixedDim(tertiaryColor)),
+    )
+}
 
-// Basic: flat neutral — near-monochrome, no tint.
-private val BasicDark = darkColorScheme(
-    primary = Color(0xFFE0E0E0),
-    onPrimary = Color(0xFF1C1B1F),
-    primaryContainer = Color(0xFF3A393D),
-    onPrimaryContainer = Color(0xFFE0E0E0),
-    secondary = Color(0xFFB0B0B0),
-    background = Color(0xFF121212),
-    surface = Color(0xFF1E1E1E),
-    surfaceVariant = Color(0xFF2A2A2A),
-)
-private val BasicLight = lightColorScheme(
-    primary = Color(0xFF3D3D3D),
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFE3E3E3),
-    onPrimaryContainer = Color(0xFF1C1B1F),
-    secondary = Color(0xFF555555),
-    background = Color(0xFFFAFAFA),
-    surface = Color(0xFFFFFFFF),
-    surfaceVariant = Color(0xFFECECEC),
-)
+internal fun fixedColorScheme(style: ThemeStyle, dark: Boolean): ColorScheme = when (style) {
+    ThemeStyle.Dynamic, ThemeStyle.Focus -> if (dark)
+        palette(true, 0xFF101420, 0xFF1B2232, 0xFFF0F2FD, 0xFFB6C4FF, 0xFFB2C2DF, 0xFF7ED8D1)
+    else palette(false, 0xFFF1F3FA, 0xFFFFFFFF, 0xFF19243B, 0xFF3B57B7, 0xFF50648F, 0xFF006C64)
+    ThemeStyle.Ink -> if (dark)
+        palette(true, 0xFF0C0C0C, 0xFF161616, 0xFFF5F5F5, 0xFFECECEC, 0xFFBABABA, 0xFFD2D2D2)
+    else palette(false, 0xFFFAFAFA, 0xFFFFFFFF, 0xFF151515, 0xFF171717, 0xFF535353, 0xFF6A6A6A)
+    ThemeStyle.Aurora -> if (dark)
+        palette(true, 0xFF10192D, 0xFF202D46, 0xFFF2F7FF, 0xFFA9D5FF, 0xFFB8BDF6, 0xFF83DFD7)
+    else palette(false, 0xFFE7EFFD, 0xFFFAFCFF, 0xFF142945, 0xFF245A9A, 0xFF514F93, 0xFF166E69)
+    ThemeStyle.Paper -> if (dark)
+        palette(true, 0xFF251F18, 0xFF30291F, 0xFFF7E8D1, 0xFFF0C17D, 0xFFD8BA93, 0xFFC4D49E)
+    else palette(false, 0xFFF5EEE0, 0xFFFFFAEF, 0xFF3D3022, 0xFF8F471F, 0xFF6F5B43, 0xFF48662A)
+    ThemeStyle.Terminal -> if (dark)
+        palette(true, 0xFF0A1711, 0xFF12241A, 0xFFDDF7E4, 0xFF80E5A4, 0xFF9FC5AA, 0xFFD8DE8C)
+    else palette(false, 0xFFEAF1E9, 0xFFF8FCF7, 0xFF183524, 0xFF166C40, 0xFF476E53, 0xFF68660D)
+    ThemeStyle.Graphite -> if (dark)
+        palette(true, 0xFF1A1B1D, 0xFF2A2C30, 0xFFF5F3EF, 0xFFFFBC82, 0xFFC4C4CA, 0xFF92C6E5)
+    else palette(false, 0xFFECEDEE, 0xFFFFFFFF, 0xFF26282A, 0xFFA94E13, 0xFF55585C, 0xFF306985)
+}
 
-// Liquid Glass: frosted translucent surfaces + extra-rounded shapes.
-private val GlassDark = darkColorScheme(
-    primary = Color(0xFF9EC3FF),
-    onPrimary = Color(0xFF0A3261),
-    primaryContainer = Color(0xB323477A),
-    onPrimaryContainer = Color(0xFFD6E4FF),
-    secondary = Color(0xFFB9C6DA),
-    background = Color(0xF211141B),
-    surface = Color(0xF21E2330),
-    surfaceVariant = Color(0xB32A3442),
-    surfaceContainerLowest = Color(0xF2131820),
-    surfaceContainerLow = Color(0xE61B222C),
-    surfaceContainer = Color(0xE6202836),
-    surfaceContainerHigh = Color(0xEB2A3442),
-    surfaceContainerHighest = Color(0xF2333D4C),
-)
-private val GlassLight = lightColorScheme(
-    primary = Color(0xFF1565C0),
-    onPrimary = Color.White,
-    primaryContainer = Color(0xB3D6E4FF),
-    onPrimaryContainer = Color(0xFF001A41),
-    secondary = Color(0xFF535F70),
-    background = Color(0xF2F7F9FC),
-    surface = Color(0xE6FFFFFF),
-    surfaceVariant = Color(0xB3E4EAF2),
-    surfaceContainerLowest = Color(0xE6FFFFFF),
-    surfaceContainerLow = Color(0xDBF2F6FA),
-    surfaceContainer = Color(0xD6ECF1F7),
-    surfaceContainerHigh = Color(0xD0E6EDF4),
-    surfaceContainerHighest = Color(0xC9E0E9F2),
-)
+@Composable
+internal fun styleColorScheme(style: ThemeStyle, dark: Boolean): ColorScheme {
+    if (style == ThemeStyle.Dynamic && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        val context = LocalContext.current
+        return if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    }
+    return fixedColorScheme(style, dark)
+}
 
-// Ocean: deep sea blue + teal accents.
-private val OceanLight = lightColorScheme(
-    primary = Color(0xFF00695C),
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFF9CF2E4),
-    onPrimaryContainer = Color(0xFF00201C),
-    secondary = Color(0xFF4A6363),
-    tertiary = Color(0xFF1E5FA8),
-    background = Color(0xFFF2F9F8),
-    surface = Color(0xFFF2F9F8),
-)
-private val OceanDark = darkColorScheme(
-    primary = Color(0xFF7CD9C6),
-    onPrimary = Color(0xFF003730),
-    primaryContainer = Color(0xFF005048),
-    onPrimaryContainer = Color(0xFF9CF2E4),
-    secondary = Color(0xFFB1CBC9),
-    tertiary = Color(0xFFA8C8FF),
-    background = Color(0xFF0B1514),
-    surface = Color(0xFF0B1514),
-)
+internal fun styleShapes(style: ThemeStyle): Shapes {
+    fun round(s: Int, m: Int, l: Int, xl: Int, xxl: Int) = Shapes(
+        extraSmall = RoundedCornerShape(s.dp),
+        small = RoundedCornerShape(m.dp),
+        medium = RoundedCornerShape(l.dp),
+        large = RoundedCornerShape(xl.dp),
+        extraLarge = RoundedCornerShape(xxl.dp),
+    )
+    return when (style) {
+        ThemeStyle.Dynamic -> Shapes()
+        ThemeStyle.Focus -> round(6, 12, 18, 24, 32)
+        ThemeStyle.Ink -> round(0, 2, 4, 6, 8)
+        ThemeStyle.Aurora -> round(12, 18, 26, 32, 40)
+        ThemeStyle.Paper -> round(2, 4, 6, 10, 12)
+        ThemeStyle.Terminal -> round(0, 0, 2, 2, 4)
+        ThemeStyle.Graphite -> Shapes(
+            extraSmall = CutCornerShape(2.dp),
+            small = CutCornerShape(4.dp),
+            medium = CutCornerShape(8.dp),
+            large = CutCornerShape(12.dp),
+            extraLarge = CutCornerShape(18.dp),
+        )
+    }
+}
 
-// Forest: deep green + moss/lime accents.
-private val ForestLight = lightColorScheme(
-    primary = Color(0xFF1B5E20),
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFA5D6A7),
-    onPrimaryContainer = Color(0xFF072711),
-    secondary = Color(0xFF4C6350),
-    tertiary = Color(0xFF7A5800),
-    background = Color(0xFFF1F8F1),
-    surface = Color(0xFFF1F8F1),
-)
-private val ForestDark = darkColorScheme(
-    primary = Color(0xFF9BD6A4),
-    onPrimary = Color(0xFF0B3D0E),
-    primaryContainer = Color(0xFF2C5B33),
-    onPrimaryContainer = Color(0xFFC8E6C9),
-    secondary = Color(0xFFB7CCB9),
-    tertiary = Color(0xFFE8C468),
-    background = Color(0xFF0E1510),
-    surface = Color(0xFF0E1510),
-)
-
-// Ember: burnt orange + red accents.
-private val EmberLight = lightColorScheme(
-    primary = Color(0xFFBF360C),
-    onPrimary = Color.White,
-    primaryContainer = Color(0xFFFFDBCF),
-    onPrimaryContainer = Color(0xFF380D00),
-    secondary = Color(0xFF77574F),
-    tertiary = Color(0xFF8E24AA),
-    background = Color(0xFFFBF4F1),
-    surface = Color(0xFFFBF4F1),
-)
-private val EmberDark = darkColorScheme(
-    primary = Color(0xFFFFB59D),
-    onPrimary = Color(0xFF4A1500),
-    primaryContainer = Color(0xFF7A2E12),
-    onPrimaryContainer = Color(0xFFFFDBCF),
-    secondary = Color(0xFFE0BFAC),
-    tertiary = Color(0xFFD0A6F7),
-    background = Color(0xFF16100E),
-    surface = Color(0xFF16100E),
-)
-
-private val DefaultDark = darkColorScheme()
-private val DefaultLight = lightColorScheme()
-
-// Per-style shapes — this is what makes presets feel different, not just recolored.
-private val DefaultShapes = Shapes()
-private val GlassShapes = Shapes(
-    extraSmall = RoundedCornerShape(14.dp),
-    small = RoundedCornerShape(18.dp),
-    medium = RoundedCornerShape(26.dp),
-    large = RoundedCornerShape(34.dp),
-    extraLarge = RoundedCornerShape(44.dp),
-)
-private val BasicShapes = Shapes(
-    extraSmall = RoundedCornerShape(2.dp),
-    small = RoundedCornerShape(4.dp),
-    medium = RoundedCornerShape(6.dp),
-    large = RoundedCornerShape(8.dp),
-    extraLarge = RoundedCornerShape(12.dp),
-)
+internal fun styleTypography(style: ThemeStyle): Typography {
+    val default = Typography()
+    val headlines = when (style) {
+        ThemeStyle.Paper -> FontFamily.Serif
+        ThemeStyle.Terminal -> FontFamily.Monospace
+        else -> FontFamily.SansSerif
+    }
+    val body = if (style == ThemeStyle.Terminal) FontFamily.Monospace else FontFamily.SansSerif
+    val headingWeight = if (style == ThemeStyle.Paper || style == ThemeStyle.Aurora) FontWeight.Medium else FontWeight.SemiBold
+    return default.copy(
+        displayLarge = default.displayLarge.copy(fontFamily = headlines, fontWeight = headingWeight),
+        displayMedium = default.displayMedium.copy(fontFamily = headlines, fontWeight = headingWeight),
+        displaySmall = default.displaySmall.copy(fontFamily = headlines, fontWeight = headingWeight),
+        headlineLarge = default.headlineLarge.copy(fontFamily = headlines, fontWeight = headingWeight),
+        headlineMedium = default.headlineMedium.copy(fontFamily = headlines, fontWeight = headingWeight),
+        headlineSmall = default.headlineSmall.copy(fontFamily = headlines, fontWeight = headingWeight),
+        titleLarge = default.titleLarge.copy(fontFamily = headlines, fontWeight = headingWeight),
+        titleMedium = default.titleMedium.copy(fontFamily = headlines, fontWeight = headingWeight),
+        titleSmall = default.titleSmall.copy(fontFamily = headlines),
+        bodyLarge = default.bodyLarge.copy(fontFamily = body),
+        bodyMedium = default.bodyMedium.copy(fontFamily = body),
+        bodySmall = default.bodySmall.copy(fontFamily = body),
+        labelLarge = default.labelLarge.copy(fontFamily = body),
+        labelMedium = default.labelMedium.copy(fontFamily = body),
+        labelSmall = default.labelSmall.copy(fontFamily = body),
+    )
+}
 
 @Composable
 fun DetoxTheme(
@@ -171,28 +194,12 @@ fun DetoxTheme(
     style: ThemeStyle = ThemeStyle.Dynamic,
     content: @Composable () -> Unit,
 ) {
-    val colorScheme = when (style) {
-        ThemeStyle.Dynamic -> {
-            val context = LocalContext.current
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-                if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-            } else {
-                if (darkTheme) MaterialDark else MaterialLight
-            }
-        }
-        ThemeStyle.Material -> if (darkTheme) MaterialDark else MaterialLight
-        ThemeStyle.Basic -> if (darkTheme) BasicDark else BasicLight
-        ThemeStyle.LiquidGlass -> if (darkTheme) GlassDark else GlassLight
-        ThemeStyle.Ocean -> if (darkTheme) OceanDark else OceanLight
-        ThemeStyle.Forest -> if (darkTheme) ForestDark else ForestLight
-        ThemeStyle.Ember -> if (darkTheme) EmberDark else EmberLight
-    }
-    val shapes = when (style) {
-        ThemeStyle.LiquidGlass -> GlassShapes
-        ThemeStyle.Basic -> BasicShapes
-        else -> DefaultShapes
-    }
-    CompositionLocalProvider(LocalLiquidGlass provides (style == ThemeStyle.LiquidGlass)) {
-        MaterialTheme(colorScheme = colorScheme, shapes = shapes, content = content)
+    CompositionLocalProvider(LocalThemeStyle provides style, LocalDarkTheme provides darkTheme) {
+        MaterialTheme(
+            colorScheme = styleColorScheme(style, darkTheme),
+            shapes = styleShapes(style),
+            typography = styleTypography(style),
+            content = content,
+        )
     }
 }

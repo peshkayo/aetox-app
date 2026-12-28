@@ -9,6 +9,8 @@ import android.os.Build
 import android.provider.MediaStore
 import android.graphics.Bitmap
 import com.detox.app.data.local.DetoxDatabase
+import com.detox.app.data.local.ThemeStyle
+import com.detox.app.data.local.ThemePreference
 import com.detox.app.domain.session.AppState
 import com.detox.app.domain.session.TimerSettings
 import kotlinx.coroutines.flow.first
@@ -91,6 +93,42 @@ class TimerFlowTest {
         waitForText("Выберите длительность")
     }
 
+    private fun selectStyle(style: ThemeStyle) {
+        val tile = compose.onNodeWithTag("style-${style.name}")
+        tile.performScrollTo().performClick()
+        compose.waitUntil(timeoutMillis = 20_000) { runBlocking { settings.themeStyle.first() == style } }
+        tile.assertIsSelected()
+    }
+
+    private fun verifyThemes() {
+        for ((mode, label) in listOf(ThemePreference.Light to "Светлая", ThemePreference.Dark to "Тёмная")) {
+            click(label)
+            compose.waitUntil(timeoutMillis = 20_000) { runBlocking { settings.theme.first() == mode } }
+            selectStyle(ThemeStyle.Dynamic)
+            capture("styles-${mode.name.lowercase()}-picker")
+            for (style in ThemeStyle.entries) {
+                selectStyle(style)
+                compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+                waitForText("Сегодня")
+                compose.onNodeWithText("Сессий сегодня").assertIsDisplayed()
+                capture("style-${mode.name.lowercase()}-${style.name.lowercase()}")
+                click("Настройки")
+            }
+        }
+
+        // Verify actual persistence and the previous Aurora nested-dialog bug.
+        selectStyle(ThemeStyle.Aurora)
+        compose.activityRule.scenario.recreate()
+        waitForText("Настройки")
+        compose.onNodeWithTag("style-Aurora").assertIsSelected()
+        assertEquals(ThemePreference.Dark, runBlocking { settings.theme.first() })
+        compose.onNodeWithText("Сбросить статистику").performScrollTo().performClick()
+        click("Отмена")
+        selectStyle(ThemeStyle.Dynamic)
+        compose.onNodeWithText("Системная").performScrollTo().performClick()
+        compose.waitUntil(20_000) { runBlocking { settings.theme.first() == ThemePreference.System } }
+    }
+
     @Test fun settingsSessionsSkipsCooldownAndHistory() {
         compose.waitUntil(timeoutMillis = 20_000) {
             compose.onAllNodesWithText("Продолжить").fetchSemanticsNodes().isNotEmpty() ||
@@ -101,6 +139,7 @@ class TimerFlowTest {
         }
         waitForText("Сегодня")
         click("Настройки")
+        verifyThemes()
         setTimer("max", 60) { it.maxSessionMinutes == 60 }
         setTimer("cooldown", 0) { it.cooldownMinutes == 0 }
         capture("01-timers")

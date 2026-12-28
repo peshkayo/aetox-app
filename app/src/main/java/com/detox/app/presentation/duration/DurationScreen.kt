@@ -46,12 +46,12 @@ fun DurationScreen(viewModel: DurationViewModel = hiltViewModel()) {
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             state.durations.forEach { minutes ->
-                Button(onClick = { viewModel.startSession(minutes) }) {
+                Button(shape = MaterialTheme.shapes.medium, onClick = { viewModel.startSession(minutes) }) {
                     Text(stringResource(R.string.duration_minutes, minutes))
                 }
             }
         }
-        OutlinedButton(onClick = viewModel::cancel, modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(shape = MaterialTheme.shapes.medium, onClick = viewModel::cancel, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.cancel_action))
         }
     }

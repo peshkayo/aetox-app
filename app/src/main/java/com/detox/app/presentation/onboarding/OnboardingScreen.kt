@@ -54,13 +54,13 @@ fun OnboardingScreen(
         Text("• " + stringResource(R.string.onboarding_usage_stats), style = MaterialTheme.typography.bodyMedium)
 
         Spacer(Modifier.height(8.dp))
-        Button(onClick = {
+        Button(shape = MaterialTheme.shapes.medium, onClick = {
             viewModel.completeOnboarding()
             onFinished()
         }, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.onboarding_continue))
         }
-        OutlinedButton(onClick = {
+        OutlinedButton(shape = MaterialTheme.shapes.medium, onClick = {
             viewModel.completeOnboarding()
             onPickApps()
         }, modifier = Modifier.fillMaxWidth()) {

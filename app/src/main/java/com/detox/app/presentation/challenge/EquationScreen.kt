@@ -93,13 +93,14 @@ fun EquationScreen(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             OutlinedTextField(
+                shape = MaterialTheme.shapes.small,
                 value = input,
                 onValueChange = { if (it.length <= 12 && it.all { ch -> ch.isDigit() || ch == '-' }) input = it },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
                 modifier = Modifier.weight(1f).testTag("equation-answer"),
             )
-            Button(onClick = {
+            Button(shape = MaterialTheme.shapes.medium, onClick = {
                 viewModel.submit(input)
                 input = ""
             }) { Text(stringResource(R.string.equation_submit)) }

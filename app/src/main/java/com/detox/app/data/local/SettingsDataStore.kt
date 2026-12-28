@@ -19,8 +19,21 @@ private val Context.detoxDataStore by preferencesDataStore(name = "detox_setting
 
 enum class ThemePreference { System, Light, Dark }
 
-/** Color style presets; Dynamic follows the system palette (Material You). */
-enum class ThemeStyle { Dynamic, Material, Basic, LiquidGlass, Ocean, Forest, Ember }
+/** Storage IDs stay stable across the 0.6.0 style redesign. */
+enum class ThemeStyle(val storageId: String) {
+    Dynamic("Dynamic"),
+    Focus("Material"),
+    Ink("Basic"),
+    Aurora("LiquidGlass"),
+    Paper("Ocean"),
+    Terminal("Forest"),
+    Graphite("Ember");
+
+    companion object {
+        fun fromStorage(value: String?): ThemeStyle =
+            entries.firstOrNull { it.storageId == value } ?: Dynamic
+    }
+}
 
 /** Small non-relational settings kept in DataStore (per spec: don't duplicate Room state). */
 @Singleton
@@ -52,8 +65,7 @@ class SettingsDataStore @Inject constructor(
 
     val themeStyle: Flow<ThemeStyle> =
         context.detoxDataStore.data.map {
-            runCatching { ThemeStyle.valueOf(it[Keys.THEME_STYLE] ?: "Dynamic") }
-                .getOrDefault(ThemeStyle.Dynamic)
+            ThemeStyle.fromStorage(it[Keys.THEME_STYLE])
         }
 
     private fun timersFrom(prefs: Preferences): TimerSettings = TimerSettings(
@@ -96,7 +108,7 @@ class SettingsDataStore @Inject constructor(
     }
 
     suspend fun setThemeStyle(style: ThemeStyle) {
-        context.detoxDataStore.edit { it[Keys.THEME_STYLE] = style.name }
+        context.detoxDataStore.edit { it[Keys.THEME_STYLE] = style.storageId }
     }
 
     suspend fun recordEquationSkip() {
