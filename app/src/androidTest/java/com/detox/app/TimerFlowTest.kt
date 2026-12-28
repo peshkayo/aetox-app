@@ -93,11 +93,23 @@ class TimerFlowTest {
         waitForText("Выберите длительность")
     }
 
+    private fun waitForStyle(style: ThemeStyle) {
+        compose.waitUntil(timeoutMillis = 20_000) {
+            compose.onAllNodes(hasTestTag("style-${style.name}") and isSelected()).fetchSemanticsNodes().isNotEmpty()
+        }
+        assertEquals(style, runBlocking { settings.themeStyle.first() })
+    }
+
     private fun selectStyle(style: ThemeStyle) {
-        val tile = compose.onNodeWithTag("style-${style.name}")
-        tile.performScrollTo().performClick()
-        compose.waitUntil(timeoutMillis = 20_000) { runBlocking { settings.themeStyle.first() == style } }
-        tile.assertIsSelected()
+        compose.onNodeWithTag("style-${style.name}").performScrollTo().performClick()
+        waitForStyle(style)
+    }
+
+    private fun waitForAppearance(style: ThemeStyle, mode: ThemePreference) {
+        val tag = "appearance-${style.name}-${mode.name.lowercase()}"
+        compose.waitUntil(timeoutMillis = 20_000) {
+            compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
     }
 
     private fun verifyThemes() {
@@ -105,11 +117,13 @@ class TimerFlowTest {
             click(label)
             compose.waitUntil(timeoutMillis = 20_000) { runBlocking { settings.theme.first() == mode } }
             selectStyle(ThemeStyle.Dynamic)
+            waitForAppearance(ThemeStyle.Dynamic, mode)
             capture("styles-${mode.name.lowercase()}-picker")
             for (style in ThemeStyle.entries) {
                 selectStyle(style)
                 compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
                 waitForText("Сегодня")
+                waitForAppearance(style, mode)
                 compose.onNodeWithText("Сессий сегодня").assertIsDisplayed()
                 capture("style-${mode.name.lowercase()}-${style.name.lowercase()}")
                 click("Настройки")
@@ -120,7 +134,8 @@ class TimerFlowTest {
         selectStyle(ThemeStyle.Aurora)
         compose.activityRule.scenario.recreate()
         waitForText("Настройки")
-        compose.onNodeWithTag("style-Aurora").assertIsSelected()
+        waitForStyle(ThemeStyle.Aurora)
+        waitForAppearance(ThemeStyle.Aurora, ThemePreference.Dark)
         assertEquals(ThemePreference.Dark, runBlocking { settings.theme.first() })
         compose.onNodeWithText("Сбросить статистику").performScrollTo().performClick()
         click("Отмена")

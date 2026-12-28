@@ -11,6 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.core.view.WindowCompat
 import com.detox.app.data.local.ThemeStyle
 import androidx.compose.runtime.collectAsState
@@ -57,7 +58,7 @@ class MainActivity : ComponentActivity() {
                         isAppearanceLightNavigationBars = !dark
                     }
                 }
-                Box(Modifier.fillMaxSize()) {
+                Box(Modifier.fillMaxSize().testTag("appearance-${themeStyle.name}-${if (dark) "dark" else "light"}")) {
                     if (themeStyle == ThemeStyle.Aurora) AuroraBackground(dark = dark)
                     Surface(
                         modifier = Modifier.fillMaxSize(),
