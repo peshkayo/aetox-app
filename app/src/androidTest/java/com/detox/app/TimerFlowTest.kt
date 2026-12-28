@@ -6,9 +6,12 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import android.content.ContentValues
 import android.os.Build
+import android.os.SystemClock
 import android.provider.MediaStore
 import android.graphics.Bitmap
 import com.detox.app.data.local.DetoxDatabase
+import com.detox.app.data.local.ThemeStyle
+import com.detox.app.data.local.ThemePreference
 import com.detox.app.domain.session.AppState
 import com.detox.app.domain.session.TimerSettings
 import kotlinx.coroutines.flow.first
@@ -57,6 +60,10 @@ class TimerFlowTest {
 
     private fun capture(name: String) {
         compose.waitForIdle()
+        // Compose idle confirms semantics, but Android can still be presenting
+        // the outgoing navigation frame. Let the real display settle too.
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+        SystemClock.sleep(1_000)
         // Gradle uninstalls the app after a connected test, deleting its private
         // files. MediaStore retains the synthetic QA images on the isolated
         // emulator long enough for adb to export them.
@@ -91,6 +98,57 @@ class TimerFlowTest {
         waitForText("Выберите длительность")
     }
 
+    private fun waitForStyle(style: ThemeStyle) {
+        compose.waitUntil(timeoutMillis = 20_000) {
+            compose.onAllNodes(hasTestTag("style-${style.name}") and isSelected()).fetchSemanticsNodes().isNotEmpty()
+        }
+        assertEquals(style, runBlocking { settings.themeStyle.first() })
+    }
+
+    private fun selectStyle(style: ThemeStyle) {
+        compose.onNodeWithTag("style-${style.name}").performScrollTo().performClick()
+        waitForStyle(style)
+    }
+
+    private fun waitForAppearance(style: ThemeStyle, mode: ThemePreference) {
+        val tag = "appearance-${style.name}-${mode.name.lowercase()}"
+        compose.waitUntil(timeoutMillis = 20_000) {
+            compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    private fun verifyThemes() {
+        for ((mode, label) in listOf(ThemePreference.Light to "Светлая", ThemePreference.Dark to "Тёмная")) {
+            click(label)
+            compose.waitUntil(timeoutMillis = 20_000) { runBlocking { settings.theme.first() == mode } }
+            selectStyle(ThemeStyle.Dynamic)
+            waitForAppearance(ThemeStyle.Dynamic, mode)
+            capture("styles-${mode.name.lowercase()}-picker")
+            for (style in ThemeStyle.entries) {
+                selectStyle(style)
+                compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+                waitForText("Сегодня")
+                waitForAppearance(style, mode)
+                compose.onNodeWithText("Сессий сегодня").assertIsDisplayed()
+                capture("style-${mode.name.lowercase()}-${style.name.lowercase()}")
+                click("Настройки")
+            }
+        }
+
+        // Verify actual persistence and the previous Aurora nested-dialog bug.
+        selectStyle(ThemeStyle.Aurora)
+        compose.activityRule.scenario.recreate()
+        waitForText("Настройки")
+        waitForStyle(ThemeStyle.Aurora)
+        waitForAppearance(ThemeStyle.Aurora, ThemePreference.Dark)
+        assertEquals(ThemePreference.Dark, runBlocking { settings.theme.first() })
+        compose.onNodeWithText("Сбросить статистику").performScrollTo().performClick()
+        click("Отмена")
+        selectStyle(ThemeStyle.Focus)
+        compose.onNodeWithText("Светлая").performScrollTo().performClick()
+        compose.waitUntil(20_000) { runBlocking { settings.theme.first() == ThemePreference.Light } }
+    }
+
     @Test fun settingsSessionsSkipsCooldownAndHistory() {
         compose.waitUntil(timeoutMillis = 20_000) {
             compose.onAllNodesWithText("Продолжить").fetchSemanticsNodes().isNotEmpty() ||
@@ -101,6 +159,7 @@ class TimerFlowTest {
         }
         waitForText("Сегодня")
         click("Настройки")
+        verifyThemes()
         setTimer("max", 60) { it.maxSessionMinutes == 60 }
         setTimer("cooldown", 0) { it.cooldownMinutes == 0 }
         capture("01-timers")
@@ -141,7 +200,15 @@ class TimerFlowTest {
         waitForState(AppState.ActiveSession)
         waitForText("Сессия активна")
         assertEquals(45 * 60_000L, coordinator.snapshot.value.activeSession!!.plannedDurationMs)
+        waitForAppearance(ThemeStyle.Focus, ThemePreference.Light)
         capture("05-active-session")
+        // The same live session must stay active when the appearance changes.
+        runBlocking {
+            settings.setThemeStyle(ThemeStyle.Aurora)
+            settings.setTheme(ThemePreference.Dark)
+        }
+        waitForAppearance(ThemeStyle.Aurora, ThemePreference.Dark)
+        capture("05b-aurora-active-session")
         val db = DetoxDatabase.get(activity.applicationContext)
         assertEquals(45 * 60, runBlocking { db.sessionDao().getActiveSession()!!.plannedDurationSeconds })
         click("Завершить раньше")

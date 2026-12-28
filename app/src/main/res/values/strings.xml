@@ -87,6 +87,13 @@
     <string name="settings_privacy_desc">Все данные хранятся только на устройстве. Δetox не отправляет ничего на сервер и не читает содержимое экрана.</string>
     <string name="settings_reset">Сбросить статистику</string>
     <string name="settings_theme_style">Стиль оформления</string>
+    <string name="style_dynamic">Material You</string>
+    <string name="style_focus">Focus</string>
+    <string name="style_ink">Ink</string>
+    <string name="style_aurora">Aurora</string>
+    <string name="style_paper">Paper</string>
+    <string name="style_terminal">Terminal</string>
+    <string name="style_graphite">Graphite</string>
     <string name="settings_cooldown">Перерыв после сессии</string>
     <string name="settings_cooldown_field">Длительность перерыва</string>
     <string name="settings_cooldown_hint">От 1 до 120 минут</string>
@@ -94,6 +101,7 @@
     <string name="settings_skip_limit">Пропусков задания в день</string>
     <string name="settings_durations">Доступные длительности сессий</string>
     <string name="settings_durations_hint">Добавьте длительность от 1 до %1$d мин. Минимум одна должна остаться включённой.</string>
+    <string name="dashboard_sessions_label">Сессий сегодня</string>
     <string name="dashboard_week_title">Активность за 7 дней</string>
     <string name="dashboard_week_total">За неделю: %1$d сессий · %2$d мин</string>
     <string name="settings_clear_history_confirm">Удалить историю</string>

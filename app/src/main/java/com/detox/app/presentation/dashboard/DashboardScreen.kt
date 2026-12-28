@@ -16,9 +16,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AssistChip
-import com.detox.app.presentation.theme.GlassCard
+import com.detox.app.presentation.theme.StyledCard
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -72,6 +71,25 @@ fun DashboardScreen(
             }
         }
 
+        StyledCard(modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    stringResource(R.string.dashboard_sessions_label),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    state.snapshot.sessionsToday.toString(),
+                    style = MaterialTheme.typography.displayMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    stringResource(R.string.dashboard_level, levelLabel(state.currentLevel.name)),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+
         // --- Permission prompts (honest, actionable) ---
         if (!state.accessibilityEnabled) {
             PermissionCard(
@@ -99,7 +117,7 @@ fun DashboardScreen(
         }
 
         if (state.snapshot.isCooldownActive) {
-            GlassCard(modifier = Modifier.fillMaxWidth()) {
+            StyledCard(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         stringResource(R.string.dashboard_cooldown, formatDuration(state.snapshot.cooldownRemainingMs)),
@@ -109,29 +127,9 @@ fun DashboardScreen(
             }
         }
 
-        GlassCard(modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    stringResource(R.string.dashboard_sessions, state.snapshot.sessionsToday),
-                    style = MaterialTheme.typography.titleMedium,
-                )
-                Text(
-                    stringResource(R.string.dashboard_level, levelLabel(state.currentLevel.name)),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-                if (!state.usageStatsAvailable) {
-                    Text(
-                        stringResource(R.string.dashboard_stats_unavailable),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
-
         // --- Weekly activity chart ---
         if (state.weekStats.isNotEmpty()) {
-            GlassCard(modifier = Modifier.fillMaxWidth()) {
+            StyledCard(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
                         stringResource(R.string.dashboard_week_title),
@@ -161,7 +159,7 @@ fun DashboardScreen(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 state.controlledApps.forEach { app ->
                     val usageMs = state.usageByPackage[app.packageName]
-                    GlassCard(Modifier.fillMaxWidth()) {
+                    StyledCard(Modifier.fillMaxWidth()) {
                         Row(
                             Modifier.padding(16.dp).fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -178,6 +176,7 @@ fun DashboardScreen(
                                 }
                             }
                             AssistChip(
+                                shape = MaterialTheme.shapes.small,
                                 onClick = { viewModel.launchControlledApp(app.packageName) },
                                 label = { Text("Открыть") },
                             )
@@ -187,7 +186,7 @@ fun DashboardScreen(
             }
         }
 
-        OutlinedButton(onClick = onPickApps, modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(shape = MaterialTheme.shapes.medium, onClick = onPickApps, modifier = Modifier.fillMaxWidth()) {
             Text("+ " + stringResource(R.string.app_picker_title))
         }
         Spacer(Modifier.height(8.dp))
@@ -217,7 +216,7 @@ private fun WeekChart(stats: List<DayBucket>) {
                                 if (day.sessions == 0) 0.03f
                                 else (day.sessions.toFloat() / maxSessions).coerceIn(0.08f, 1f)
                             )
-                            .clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
+                            .clip(MaterialTheme.shapes.extraSmall)
                             .background(
                                 if (day.isToday) MaterialTheme.colorScheme.primary
                                 else MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
@@ -242,12 +241,12 @@ private fun PermissionCard(
     actionLabel: String,
     onAction: () -> Unit,
 ) {
-    GlassCard(Modifier.fillMaxWidth()) {
+    StyledCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, style = MaterialTheme.typography.titleSmall)
             Text(desc, style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-            OutlinedButton(onClick = onAction) { Text(actionLabel) }
+            OutlinedButton(shape = MaterialTheme.shapes.medium, onClick = onAction) { Text(actionLabel) }
         }
     }
 }

@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import com.detox.app.presentation.theme.GlassCard
+import com.detox.app.presentation.theme.StyledCard
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -54,12 +54,15 @@ fun CooldownScreen(
 
         Text(stringResource(R.string.cooldown_alternatives_title), style = MaterialTheme.typography.titleMedium)
         alternatives.forEach { res ->
-            GlassCard(Modifier.fillMaxWidth()) {
-                ListItem(headlineContent = { Text(stringResource(res)) })
+            StyledCard(Modifier.fillMaxWidth()) {
+                ListItem(headlineContent = { Text(stringResource(res)) },
+                    colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent))
             }
         }
 
         Button(
+
+            shape = MaterialTheme.shapes.medium,
             onClick = { navController?.popBackStack(Routes.DASHBOARD, inclusive = false) },
             modifier = Modifier.fillMaxWidth(),
         ) { Text("На главный экран") }

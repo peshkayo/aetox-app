@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import com.detox.app.presentation.theme.GlassCard
+import com.detox.app.presentation.theme.StyledCard
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -37,7 +37,6 @@ import com.detox.app.R
 import com.detox.app.domain.session.TimerSettings
 import androidx.compose.runtime.saveable.rememberSaveable
 import com.detox.app.data.local.ThemePreference
-import com.detox.app.data.local.ThemeStyle
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -61,9 +60,10 @@ fun SettingsScreen(
 
         // --- Theme mode ---
         Text(stringResource(R.string.settings_theme), style = MaterialTheme.typography.titleMedium)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ThemePreference.entries.forEach { pref ->
                 FilterChip(
+                    shape = MaterialTheme.shapes.small,
                     selected = theme == pref,
                     onClick = { viewModel.setTheme(pref) },
                     label = {
@@ -81,15 +81,7 @@ fun SettingsScreen(
 
         // --- Theme style ---
         Text(stringResource(R.string.settings_theme_style), style = MaterialTheme.typography.titleMedium)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ThemeStyle.entries.forEach { style ->
-                FilterChip(
-                    selected = themeStyle == style,
-                    onClick = { viewModel.setThemeStyle(style) },
-                    label = { Text(styleLabel(style)) },
-                )
-            }
-        }
+        ThemeStylePicker(themeStyle, viewModel::setThemeStyle)
 
         // --- All user-facing timers ---
         Text(stringResource(R.string.settings_timers), style = MaterialTheme.typography.titleLarge)
@@ -143,6 +135,7 @@ fun SettingsScreen(
             (TimerSettings.DEFAULT_DURATIONS.filter { it <= timers.maxSessionMinutes } + durations)
                 .distinct().sorted().forEach { minutes ->
                     FilterChip(
+                        shape = MaterialTheme.shapes.small,
                         selected = minutes in durations,
                         enabled = minutes !in durations || durations.size > 1,
                         onClick = { viewModel.toggleSessionDuration(minutes) },
@@ -156,6 +149,7 @@ fun SettingsScreen(
         ) {
             val custom = customDurationInput.toIntOrNull()
             OutlinedTextField(
+                shape = MaterialTheme.shapes.small,
                 value = customDurationInput,
                 onValueChange = { customDurationInput = it.filter(Char::isDigit).take(3) },
                 label = { Text(stringResource(R.string.settings_custom_duration)) },
@@ -166,6 +160,7 @@ fun SettingsScreen(
                 modifier = Modifier.weight(1f).testTag("custom-duration-input"),
             )
             OutlinedButton(
+                shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.testTag("custom-duration-add"),
                 enabled = custom != null && custom in 1..timers.maxSessionMinutes && custom !in durations,
                 onClick = {
@@ -179,14 +174,14 @@ fun SettingsScreen(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        OutlinedButton(onClick = viewModel::resetTimers, modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(shape = MaterialTheme.shapes.medium, onClick = viewModel::resetTimers, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.settings_reset_timers))
         }
 
         // --- Controlled apps ---
         Text(stringResource(R.string.settings_apps), style = MaterialTheme.typography.titleMedium)
         apps.forEach { app ->
-            GlassCard(Modifier.fillMaxWidth()) {
+            StyledCard(Modifier.fillMaxWidth()) {
                 Row(
                     Modifier.padding(16.dp).fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -200,17 +195,17 @@ fun SettingsScreen(
                 }
             }
         }
-        OutlinedButton(onClick = onPickApps, modifier = Modifier.fillMaxWidth()) {
+        OutlinedButton(shape = MaterialTheme.shapes.medium, onClick = onPickApps, modifier = Modifier.fillMaxWidth()) {
             Text("+ " + stringResource(R.string.app_picker_title))
         }
 
         // --- Permissions ---
         Text(stringResource(R.string.settings_permissions), style = MaterialTheme.typography.titleMedium)
         val context = androidx.compose.ui.platform.LocalContext.current
-        OutlinedButton(onClick = {
+        OutlinedButton(shape = MaterialTheme.shapes.medium, onClick = {
             context.startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }, modifier = Modifier.fillMaxWidth()) { Text("Accessibility Service") }
-        OutlinedButton(onClick = {
+        OutlinedButton(shape = MaterialTheme.shapes.medium, onClick = {
             context.startActivity(android.content.Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS))
         }, modifier = Modifier.fillMaxWidth()) { Text("Доступ к статистике использования") }
 
@@ -224,29 +219,20 @@ fun SettingsScreen(
     }
 
     if (showResetDialog) {
-        val dialog: @Composable () -> Unit = {
-            AlertDialog(
-                onDismissRequest = { showResetDialog = false },
-                title = { Text(stringResource(R.string.settings_reset)) },
-                text = { Text(stringResource(R.string.settings_reset_confirm)) },
-                confirmButton = {
-                    TextButton(onClick = {
-                        viewModel.clearHistory()
-                        showResetDialog = false
-                    }) { Text(stringResource(R.string.settings_clear_history_confirm)) }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showResetDialog = false }) { Text(stringResource(R.string.cancel_action)) }
-                },
-            )
-        }
-        if (themeStyle == ThemeStyle.LiquidGlass) {
-            com.detox.app.presentation.theme.GlassDialog(onDismissRequest = { showResetDialog = false }) {
-                dialog()
-            }
-        } else {
-            dialog()
-        }
+        AlertDialog(
+            onDismissRequest = { showResetDialog = false },
+            title = { Text(stringResource(R.string.settings_reset)) },
+            text = { Text(stringResource(R.string.settings_reset_confirm)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.clearHistory()
+                    showResetDialog = false
+                }) { Text(stringResource(R.string.settings_clear_history_confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showResetDialog = false }) { Text(stringResource(R.string.cancel_action)) }
+            },
+        )
     }
 }
 
@@ -267,6 +253,7 @@ private fun TimerNumberField(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
+                shape = MaterialTheme.shapes.small,
                 value = input,
                 onValueChange = { input = it.filter(Char::isDigit).take(3) },
                 label = { Text(label) },
@@ -284,14 +271,4 @@ private fun TimerNumberField(
         Text(if (hint == null) rangeText else "$rangeText · $hint",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-}
-
-private fun styleLabel(style: ThemeStyle): String = when (style) {
-    ThemeStyle.Dynamic -> "Системная"
-    ThemeStyle.Material -> "Material"
-    ThemeStyle.Basic -> "Basic"
-    ThemeStyle.LiquidGlass -> "Liquid Glass"
-    ThemeStyle.Ocean -> "Ocean"
-    ThemeStyle.Forest -> "Forest"
-    ThemeStyle.Ember -> "Ember"
 }

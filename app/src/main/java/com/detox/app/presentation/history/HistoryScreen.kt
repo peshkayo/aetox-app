@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import com.detox.app.presentation.theme.GlassCard
+import com.detox.app.presentation.theme.StyledCard
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -62,7 +62,7 @@ private fun SessionRow(session: SessionEntity, fmt: SimpleDateFormat) {
         val seconds = ((it - session.startedAt).coerceIn(0L, session.plannedDurationSeconds * 1000L)) / 1000
         com.detox.app.presentation.session.formatMmSs(seconds)
     } ?: stringResource(R.string.history_in_progress)
-    GlassCard(Modifier.fillMaxWidth()) {
+    StyledCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(label, style = MaterialTheme.typography.titleSmall)
             Text(

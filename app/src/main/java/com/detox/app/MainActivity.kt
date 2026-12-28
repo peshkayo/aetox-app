@@ -7,7 +7,13 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.core.view.WindowCompat
+import com.detox.app.data.local.ThemeStyle
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -17,9 +23,8 @@ import com.detox.app.data.local.ThemePreference
 import com.detox.app.domain.session.SessionCoordinator
 import com.detox.app.presentation.navigation.DetoxNavHost
 import com.detox.app.presentation.theme.DetoxTheme
-import com.detox.app.presentation.theme.GlassBackground
+import com.detox.app.presentation.theme.AuroraBackground
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -39,30 +44,39 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val themePref by settings.theme.collectAsState(initial = ThemePreference.System)
-            val themeStyle by settings.themeStyle.collectAsState(initial = com.detox.app.data.local.ThemeStyle.Dynamic)
+            val themeStyle by settings.themeStyle.collectAsState(initial = ThemeStyle.Dynamic)
             val dark = when (themePref) {
                 ThemePreference.System -> isSystemInDarkTheme()
                 ThemePreference.Light -> false
                 ThemePreference.Dark -> true
             }
             DetoxTheme(darkTheme = dark, style = themeStyle) {
-                Box(Modifier.fillMaxSize()) {
-                    if (themeStyle == com.detox.app.data.local.ThemeStyle.LiquidGlass) {
-                        GlassBackground(dark = dark)
+                SideEffect {
+                    // In-app dark/light mode, rather than the OS mode, controls bar icons.
+                    WindowCompat.getInsetsController(window, window.decorView).apply {
+                        isAppearanceLightStatusBars = !dark
+                        isAppearanceLightNavigationBars = !dark
                     }
-                    Surface(modifier = Modifier.fillMaxSize()) {
-                    val onboardingDone by androidx.compose.runtime.produceState<Boolean?>(
-                        initialValue = null,
+                }
+                Box(Modifier.fillMaxSize().testTag("appearance-${themeStyle.name}-${if (dark) "dark" else "light"}")) {
+                    if (themeStyle == ThemeStyle.Aurora) AuroraBackground(dark = dark)
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = if (themeStyle == ThemeStyle.Aurora) Color.Transparent else MaterialTheme.colorScheme.background,
+                        contentColor = MaterialTheme.colorScheme.onBackground,
                     ) {
-                        settings.onboardingCompleted.collect { value = it }
-                    }
-                    when (onboardingDone) {
-                        null -> Unit // still loading
-                        else -> DetoxNavHost(
-                            coordinator = coordinator,
-                            onboardingCompleted = onboardingDone == true,
-                        )
-                    }
+                        val onboardingDone by androidx.compose.runtime.produceState<Boolean?>(
+                            initialValue = null,
+                        ) {
+                            settings.onboardingCompleted.collect { value = it }
+                        }
+                        when (onboardingDone) {
+                            null -> Unit // still loading
+                            else -> DetoxNavHost(
+                                coordinator = coordinator,
+                                onboardingCompleted = onboardingDone == true,
+                            )
+                        }
                     }
                 }
             }
