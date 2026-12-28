@@ -4,6 +4,7 @@ import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.detox.app.domain.session.SessionCoordinator
+import com.detox.app.domain.session.remainingSeconds
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,7 +33,7 @@ class SessionViewModel @Inject constructor(
         val s = snap.activeSession
         SessionUiState(
             packageName = s?.packageName,
-            remainingSeconds = s?.remainingMs(now)?.div(1000) ?: 0,
+            remainingSeconds = s?.let { remainingSeconds(it.remainingMs(now)) } ?: 0,
             totalSeconds = (s?.plannedDurationMs ?: 0) / 1000,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SessionUiState())

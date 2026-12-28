@@ -40,6 +40,7 @@ object DetoxWidgetUpdater {
 
     private fun buildViews(context: Context, snap: SessionSnapshot): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_detox)
+        views.setChronometerCountDown(R.id.widget_timer, true)
         views.setOnClickPendingIntent(
             R.id.widget_title,
             PendingIntent.getActivity(
@@ -60,9 +61,10 @@ object DetoxWidgetUpdater {
             }
             AppState.Cooldown -> {
                 views.setTextViewText(R.id.widget_status, "Перерыв")
-                val base = SystemClock.elapsedRealtime() + snap.cooldownRemainingMs
-                views.setChronometer(R.id.widget_timer, base, null, true)
-                views.setViewVisibility(R.id.widget_timer, android.view.View.VISIBLE)
+                val remaining = snap.cooldownEndsAtMs - System.currentTimeMillis()
+                val base = SystemClock.elapsedRealtime() + remaining.coerceAtLeast(0)
+                views.setChronometer(R.id.widget_timer, base, null, remaining > 0)
+                views.setViewVisibility(R.id.widget_timer, if (remaining > 0) android.view.View.VISIBLE else android.view.View.GONE)
             }
             AppState.EquationChallenge, AppState.DurationSelection ->
                 views.setTextViewText(R.id.widget_status, "Решите задачу")

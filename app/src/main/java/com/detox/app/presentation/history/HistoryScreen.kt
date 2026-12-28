@@ -13,6 +13,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -49,11 +51,22 @@ private fun rememberDateFormat() = androidx.compose.runtime.remember {
 
 @Composable
 private fun SessionRow(session: SessionEntity, fmt: SimpleDateFormat) {
+    val context = LocalContext.current
+    val label = remember(session.packageName) {
+        runCatching {
+            val pm = context.packageManager
+            pm.getApplicationLabel(pm.getApplicationInfo(session.packageName, 0)).toString()
+        }.getOrDefault(session.packageName)
+    }
+    val duration = session.endedAt?.let {
+        val seconds = ((it - session.startedAt).coerceIn(0L, session.plannedDurationSeconds * 1000L)) / 1000
+        com.detox.app.presentation.session.formatMmSs(seconds)
+    } ?: stringResource(R.string.history_in_progress)
     GlassCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(session.packageName, style = MaterialTheme.typography.titleSmall)
+            Text(label, style = MaterialTheme.typography.titleSmall)
             Text(
-                "${fmt.format(Date(session.startedAt))} · ${session.plannedDurationSeconds / 60} мин · уровень ${session.difficultyLevel}",
+                stringResource(R.string.history_session_details, fmt.format(Date(session.startedAt)), duration, session.difficultyLevel),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

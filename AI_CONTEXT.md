@@ -11,12 +11,12 @@
 
 Флоу: открытие контролируемого приложения → математическая задача
 (дискриминант квадратного уравнения) → выбор сессии 1/3/5/10 мин →
-по истечении cooldown ровно 10 минут. Всё локально, без аккаунтов и сети.
+по истечении настраиваемый cooldown (10 минут по умолчанию). Всё локально, без аккаунтов и сети.
 
 **Полная спецификация:** `Detox_AI_Development_Prompt.md` — источник истины
-по требованиям. При конфликте с кодом — спецификация важнее, но явно
-зафиксированные там решения (название, 10 мин max, 10 мин cooldown,
-3 пропуска в день и т.п.) менять нельзя без причины.
+по изначальным требованиям. По текущему решению владельца таймеры теперь
+настраиваемые; значения из оригинальной спецификации остаются дефолтами.
+Актуальные диапазоны см. в `domain/session/TimerSettings.kt`.
 
 ## Окружение сборки (эта машина)
 
@@ -60,7 +60,7 @@ domain/math/                 ЧИСТЫЙ KOTLIN, без Android — unit-тес
 domain/session/
   SessionModels              AppState enum, SessionSnapshot, ActiveSessionInfo
   SessionCoordinator         ГЛАВНАЯ МАШИНА СОСТОЯНИЙ. Mutex + StateFlow.
-                             Инварианты: 1 сессия, max 10 мин, cooldown 10 мин,
+                             Инварианты: 1 сессия, max и cooldown из TimerSettings,
                              уровень от числа сессий за день (НЕ от ошибок),
                              монотонные часы для таймера + wall-clock дедлайны
 data/local/                  Room (DetoxDatabase v1, схемы в app/schemas/),
@@ -71,7 +71,7 @@ platform/
                              canRetrieveWindowContent=false — не читает экран.
                              Ловит выход контролируемого пакета на передний план.
   SessionForegroundService   Таймер-уведомление всю сессию (LOW канал),
-                             heads-up алерт за 30 сек (HIGH канал), по концу
+                             настраиваемый heads-up алерт (HIGH канал), по концу
                              выводит MainActivity на передний план (FGS может).
   UsageStatsProvider         UsageStatsManager: время сегодня по пакетам;
                              без разрешения — пусто, UI показывает «нет данных»
@@ -91,13 +91,14 @@ di/AppModule.kt              Hilt: БД, DAO, SessionStore, EquationGenerator,
   → запуск launcher-intent приложения + ActiveSession.
 - **Таймер:** SessionForegroundService тикает 1 сек, зовёт
   `coordinator.expireIfNeeded()`; сессия истекает по elapsedRealtime,
-  cooldown — по wall-clock `cooldownEndsAtMs` (переживает ребут процесса,
-  но НЕ перезагрузку устройства — после ребута restore() честно истечёт сессию).
-- **Пропуск уравнения:** 3/день (`SettingsDataStore.equationSkipsUsedToday`),
-  кнопка на EquationScreen, даёт фиксированную 1-минутную сессию
-  (`SessionCoordinator.SKIP_DURATION_MINUTES`), лончит приложение сразу.
-- **Cooldown:** 10 мин после ЛЮБОГО завершения (включая досрочную остановку).
-  Отображается на Dashboard и экране Cooldown.
+  cooldown — по сохранённому wall-clock `cooldownEndsAtMs`; restore()
+  завершает истёкшие сессии и восстанавливает оставшуюся паузу.
+- **Пропуск уравнения:** до настраиваемого числа в сутки (3 по умолчанию);
+  даёт отдельную настраиваемую длительность (1 минута по умолчанию).
+  Не требуется наличие этой длительности в пресетах. Счётчик обновляется
+  перед переходом в активную сессию.
+- **Cooldown:** настраиваемая пауза после завершения, включая досрочную остановку.
+  0 отключает паузу, уже начатая пауза сохраняет исходный дедлайн.
 
 ## Данные (Room, detox.db)
 
@@ -109,7 +110,8 @@ di/AppModule.kt              Hilt: БД, DAO, SessionStore, EquationGenerator,
   проходится ДО создания сессии).
 - `cooldowns` — startedAt, endsAt, sourceSessionId.
 
-DataStore (`detox_settings`): onboarding_completed, theme, skip_date/skip_count.
+DataStore (`detox_settings`): onboarding_completed, theme, skip_date/skip_count
+и все параметры TimerSettings. Обновления выполняются в одной транзакции.
 
 ## Тесты
 
@@ -118,7 +120,9 @@ DataStore (`detox_settings`): onboarding_completed, theme, skip_date/skip_count.
 - `domain/session/SessionCoordinatorTest` — FakeSessionStore в памяти,
   фейковые часы (elapsed/wall инъектируются). Сценарии: блокировка запуска,
   новая задача после ошибки, cap 10 мин, нет параллельных сессий,
-  expiry→cooldown, cooldown блокирует, сложность от сессий, restore().
+  expiry→cooldown, cooldown блокирует, сложность от сессий, restore(),
+  пользовательские таймеры, отмена и очистка истории.
+- `TimerSettingsTest` — валидация, дефолты, предупреждение и длинные таймеры.
 
 ## Известные ограничения (честно говори пользователю)
 
@@ -126,9 +130,10 @@ DataStore (`detox_settings`): onboarding_completed, theme, skip_date/skip_count.
   отключить; 100% защиты от обхода на обычном Android нет.
 - Возврат в Δetox по истечении сессии работает через FGS startActivity;
   на агрессивных прошивках (MIUI и т.п.) может не сработать.
-- «Сегодня» в countSessionsToday считается по SQLite localtime устройства.
-- После перезагрузки устройства активная сессия при restore() истекает
-  (консервативно), cooldown восстанавливается по endsAt.
+- «Сегодня» в countSessionsToday считается по SQLite localtime устройства. График недели складывает фактическую длительность завершённых сессий, ограниченную выбранной длительностью.
+- При восстановлении уже истёкшая сессия закрывается по сохранённому дедлайну;
+  если пауза ещё продолжается, остаётся только её фактический остаток.
+  Завершение сессии и сохранение cooldown выполняются одной Room-транзакцией.
 - Статистика использования требует спец-разрешения Usage Access.
 
 ## Стиль кода
@@ -137,5 +142,5 @@ DataStore (`detox_settings`): onboarding_completed, theme, skip_date/skip_count.
   stringResource; не хардкодь.
 - Бизнес-логика НЕ в Activity/Service — только через SessionCoordinator.
 - Комментарии — только где логика неочевидна; не добавляй TODO в критические
-  места (сброс статистики в Settings — известный TODO, требует DAO-методов).
-- Коммиты не делались; git-репозиторий не инициализирован.
+  места. Очистка истории выполняется Room-транзакцией, сохраняя активную сессию и паузу.
+- Разрабатывай в отдельной ветке; не перезаписывай локальные изменения и не коммить секреты.

@@ -13,13 +13,14 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -28,24 +29,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavController
 import com.detox.app.R
-import com.detox.app.presentation.navigation.Routes
 
 @Composable
 fun EquationScreen(
-    navController: NavController? = null,
     viewModel: EquationViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var input by remember { mutableStateOf("") }
 
-    LaunchedEffect(state.solved) {
-        if (state.solved) {
-            viewModel.consumeSolved()
-            navController?.navigate(Routes.DURATION)
-        }
-    }
+    BackHandler(onBack = viewModel::cancel)
 
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
@@ -59,7 +52,7 @@ fun EquationScreen(
                 enabled = !state.solved,
             ) {
                 Text(
-                    stringResource(R.string.equation_skip, state.skipsRemaining),
+                    stringResource(R.string.equation_skip, state.skipsRemaining, state.skipDurationMinutes),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -104,7 +97,7 @@ fun EquationScreen(
                 onValueChange = { if (it.length <= 12 && it.all { ch -> ch.isDigit() || ch == '-' }) input = it },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).testTag("equation-answer"),
             )
             Button(onClick = {
                 viewModel.submit(input)
