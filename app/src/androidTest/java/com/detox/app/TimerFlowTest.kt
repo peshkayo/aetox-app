@@ -6,6 +6,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import android.content.ContentValues
 import android.os.Build
+import android.os.SystemClock
 import android.provider.MediaStore
 import android.graphics.Bitmap
 import com.detox.app.data.local.DetoxDatabase
@@ -59,6 +60,10 @@ class TimerFlowTest {
 
     private fun capture(name: String) {
         compose.waitForIdle()
+        // Compose idle confirms semantics, but Android can still be presenting
+        // the outgoing navigation frame. Let the real display settle too.
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+        SystemClock.sleep(1_000)
         // Gradle uninstalls the app after a connected test, deleting its private
         // files. MediaStore retains the synthetic QA images on the isolated
         // emulator long enough for adb to export them.
@@ -139,9 +144,9 @@ class TimerFlowTest {
         assertEquals(ThemePreference.Dark, runBlocking { settings.theme.first() })
         compose.onNodeWithText("Сбросить статистику").performScrollTo().performClick()
         click("Отмена")
-        selectStyle(ThemeStyle.Dynamic)
-        compose.onNodeWithText("Системная").performScrollTo().performClick()
-        compose.waitUntil(20_000) { runBlocking { settings.theme.first() == ThemePreference.System } }
+        selectStyle(ThemeStyle.Focus)
+        compose.onNodeWithText("Светлая").performScrollTo().performClick()
+        compose.waitUntil(20_000) { runBlocking { settings.theme.first() == ThemePreference.Light } }
     }
 
     @Test fun settingsSessionsSkipsCooldownAndHistory() {
@@ -195,7 +200,15 @@ class TimerFlowTest {
         waitForState(AppState.ActiveSession)
         waitForText("Сессия активна")
         assertEquals(45 * 60_000L, coordinator.snapshot.value.activeSession!!.plannedDurationMs)
+        waitForAppearance(ThemeStyle.Focus, ThemePreference.Light)
         capture("05-active-session")
+        // The same live session must stay active when the appearance changes.
+        runBlocking {
+            settings.setThemeStyle(ThemeStyle.Aurora)
+            settings.setTheme(ThemePreference.Dark)
+        }
+        waitForAppearance(ThemeStyle.Aurora, ThemePreference.Dark)
+        capture("05b-aurora-active-session")
         val db = DetoxDatabase.get(activity.applicationContext)
         assertEquals(45 * 60, runBlocking { db.sessionDao().getActiveSession()!!.plannedDurationSeconds })
         click("Завершить раньше")

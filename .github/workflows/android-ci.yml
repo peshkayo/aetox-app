@@ -45,9 +45,15 @@ jobs:
             bash -c 'mkdir -p verification/android-screenshots; ./gradlew --no-daemon connectedDebugAndroidTest;
             status=$?; adb pull /sdcard/Pictures/AetoxVerification/. verification/android-screenshots/ ||
             { [ "$status" -ne 0 ] || status=1; };
-            [ "$(find verification/android-screenshots -name "*.png" | wc -l)" -ge 22 ] ||
-            { echo "Expected 22 emulator screenshots (theme styles and timers)"; [ "$status" -ne 0 ] || status=1; };
+            [ "$(find verification/android-screenshots -name "*.png" | wc -l)" -ge 23 ] ||
+            { echo "Expected 23 emulator screenshots (theme styles and timers)"; [ "$status" -ne 0 ] || status=1; };
             exit "$status"'
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: aetox-style-screenshots
+          path: verification/android-screenshots/
+          if-no-files-found: warn
       - uses: actions/upload-artifact@v6
         if: always()
         with:
