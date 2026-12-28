@@ -3,6 +3,9 @@ package com.detox.app
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import java.io.File
+import android.graphics.Bitmap
 import com.detox.app.data.local.DetoxDatabase
 import com.detox.app.domain.session.AppState
 import com.detox.app.domain.session.TimerSettings
@@ -50,6 +53,18 @@ class TimerFlowTest {
         }
     }
 
+    private fun capture(name: String) {
+        compose.waitForIdle()
+        val dir = checkNotNull(activity.getExternalFilesDir("test-screenshots"))
+        dir.mkdirs()
+        val bitmap = checkNotNull(InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot())
+        try {
+            File(dir, "$name.png").outputStream().use { out ->
+                check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, out))
+            }
+        } finally { bitmap.recycle() }
+    }
+
     private fun intercept() {
         runBlocking { assertFalse(coordinator.onControlledAppLaunched("com.detox.synthetic")) }
         waitForText("Вычислите дискриминант", substring = true)
@@ -74,12 +89,15 @@ class TimerFlowTest {
         click("Настройки")
         setTimer("max", 60) { it.maxSessionMinutes == 60 }
         setTimer("cooldown", 0) { it.cooldownMinutes == 0 }
+        capture("01-timers")
         setTimer("skip-limit", 2) { it.skipLimit == 2 }
         setTimer("skip-duration", 3) { it.skipDurationMinutes == 3 }
         setTimer("warning", 0) { it.endingWarningSeconds == 0 }
+        capture("02-warning-and-skip")
         compose.onNodeWithTag("custom-duration-input").performScrollTo().performTextReplacement("45")
         compose.onNodeWithTag("custom-duration-add").performScrollTo().performClick()
         compose.waitUntil(10_000) { runBlocking { 45 in settings.timerSettings.first().sessionDurations } }
+        capture("03-custom-presets")
 
         // Activity recreation exercises persisted settings and navigation.
         compose.activityRule.scenario.recreate()
@@ -104,10 +122,12 @@ class TimerFlowTest {
         intercept()
         solve()
         waitForText("Максимум: 60 мин")
+        capture("04-duration-picker")
         click("45 мин")
         waitForState(AppState.ActiveSession)
         waitForText("Сессия активна")
         assertEquals(45 * 60_000L, coordinator.snapshot.value.activeSession!!.plannedDurationMs)
+        capture("05-active-session")
         val db = DetoxDatabase.get(activity.applicationContext)
         assertEquals(45 * 60, runBlocking { db.sessionDao().getActiveSession()!!.plannedDurationSeconds })
         click("Завершить раньше")
@@ -150,6 +170,7 @@ class TimerFlowTest {
         compose.activityRule.scenario.recreate()
         waitForText("Время вышло")
         assertEquals(120_000L, coordinator.snapshot.value.cooldownDurationMs)
+        capture("06-cooldown")
         assertTrue(coordinator.snapshot.value.cooldownRemainingMs in 1..120_000L)
     }
 }

@@ -40,7 +40,10 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: ./gradlew --no-daemon connectedDebugAndroidTest
+          script: >-
+            bash -c 'mkdir -p verification/android-screenshots; ./gradlew --no-daemon connectedDebugAndroidTest;
+            status=$?; adb pull /sdcard/Android/data/com.detox.app/files/test-screenshots/.
+            verification/android-screenshots/ || true; exit "$status"'
       - uses: actions/upload-artifact@v6
         if: always()
         with:
@@ -50,4 +53,5 @@ jobs:
             app/build/test-results/
             app/build/outputs/androidTest-results/
             app/build/reports/
+            verification/android-screenshots/
           if-no-files-found: warn
