@@ -174,10 +174,10 @@ fun DetoxTheme(
     val colorScheme = when (style) {
         ThemeStyle.Dynamic -> {
             val context = LocalContext.current
-            if (darkTheme) {
-                dynamicDarkColorScheme(context)
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
             } else {
-                dynamicLightColorScheme(context)
+                if (darkTheme) MaterialDark else MaterialLight
             }
         }
         ThemeStyle.Material -> if (darkTheme) MaterialDark else MaterialLight
