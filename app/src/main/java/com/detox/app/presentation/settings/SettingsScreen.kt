@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -95,6 +96,7 @@ fun SettingsScreen(
         Text(stringResource(R.string.settings_timers_future), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         TimerNumberField(
+            tag = "max",
             label = stringResource(R.string.settings_max_session),
             value = timers.maxSessionMinutes,
             range = 1..TimerSettings.MAX_SESSION_MINUTES,
@@ -102,6 +104,7 @@ fun SettingsScreen(
             onSave = viewModel::setMaxSessionMinutes,
         )
         TimerNumberField(
+            tag = "cooldown",
             label = stringResource(R.string.settings_cooldown_field),
             value = timers.cooldownMinutes,
             range = 0..TimerSettings.MAX_COOLDOWN_MINUTES,
@@ -110,6 +113,7 @@ fun SettingsScreen(
             onSave = viewModel::setCooldownMinutes,
         )
         TimerNumberField(
+            tag = "skip-limit",
             label = stringResource(R.string.settings_skip_limit),
             value = timers.skipLimit,
             range = 0..TimerSettings.MAX_SKIP_LIMIT,
@@ -117,6 +121,7 @@ fun SettingsScreen(
             onSave = viewModel::setSkipLimit,
         )
         TimerNumberField(
+            tag = "skip-duration",
             label = stringResource(R.string.settings_skip_duration),
             value = timers.skipDurationMinutes,
             range = 1..timers.maxSessionMinutes,
@@ -124,6 +129,7 @@ fun SettingsScreen(
             onSave = viewModel::setSkipDuration,
         )
         TimerNumberField(
+            tag = "warning",
             label = stringResource(R.string.settings_ending_warning),
             value = timers.endingWarningSeconds,
             range = 0..TimerSettings.MAX_WARNING_SECONDS,
@@ -157,9 +163,10 @@ fun SettingsScreen(
                 singleLine = true,
                 isError = customDurationInput.isNotEmpty() && (custom == null || custom !in 1..timers.maxSessionMinutes),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).testTag("custom-duration-input"),
             )
             OutlinedButton(
+                modifier = Modifier.testTag("custom-duration-add"),
                 enabled = custom != null && custom in 1..timers.maxSessionMinutes && custom !in durations,
                 onClick = {
                     custom?.let { viewModel.addCustomDuration(it) }
@@ -245,6 +252,7 @@ fun SettingsScreen(
 
 @Composable
 private fun TimerNumberField(
+    tag: String,
     label: String,
     value: Int,
     range: IntRange,
@@ -266,9 +274,9 @@ private fun TimerNumberField(
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 isError = !valid,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).testTag("$tag-input"),
             )
-            TextButton(enabled = valid && number != value, onClick = { number?.let(onSave) }) {
+            TextButton(modifier = Modifier.testTag("$tag-save"), enabled = valid && number != value, onClick = { number?.let(onSave) }) {
                 Text(stringResource(R.string.settings_apply_timer))
             }
         }

@@ -8,6 +8,11 @@ pluginManagement {
         }
     }
     repositories {
+        if (System.getenv("CI") == "true") {
+            google()
+            mavenCentral()
+            gradlePluginPortal()
+        }
         // Mirror first: dl.google.com is flaky from this network for JVM clients.
         maven("https://maven.aliyun.com/repository/google") {
             content {
@@ -33,6 +38,10 @@ pluginManagement {
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
+        if (System.getenv("CI") == "true") {
+            google()
+            mavenCentral()
+        }
         maven("https://maven.aliyun.com/repository/google")
         maven("https://maven.aliyun.com/repository/central")
         google()
