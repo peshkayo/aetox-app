@@ -30,7 +30,7 @@ data class AppUsage(val packageName: String, val foregroundMsToday: Long?)
 data class DayBucket(
     val label: String,
     val sessions: Int,
-    val minutes: Int,
+    val seconds: Int,
     val isToday: Boolean,
 )
 
@@ -94,7 +94,8 @@ class DashboardViewModel @Inject constructor(
         val byDay = stats.associateBy { it.day }
         val calendar = java.util.Calendar.getInstance()
         return (6 downTo 0).map { back ->
-            calendar.timeInMillis = System.currentTimeMillis() - back * 86_400_000L
+            calendar.timeInMillis = System.currentTimeMillis()
+            calendar.add(java.util.Calendar.DAY_OF_YEAR, -back)
             // Normalize to local midnight for a stable day key.
             calendar.set(java.util.Calendar.HOUR_OF_DAY, 0)
             calendar.set(java.util.Calendar.MINUTE, 0)
@@ -105,7 +106,7 @@ class DashboardViewModel @Inject constructor(
             DayBucket(
                 label = labelFormat.format(calendar.time).replaceFirstChar { it.uppercase() },
                 sessions = row?.sessions ?: 0,
-                minutes = row?.minutes ?: 0,
+                seconds = row?.seconds ?: 0,
                 isToday = back == 0,
             )
         }
@@ -130,6 +131,7 @@ class DashboardViewModel @Inject constructor(
             usageStats = usageStats.isPermissionGranted(),
             accessibility = isAccessibilityEnabled(),
             notifications = notificationsOk,
+            refreshedAtMs = android.os.SystemClock.elapsedRealtime(),
         )
     }
 
@@ -140,7 +142,8 @@ class DashboardViewModel @Inject constructor(
                 android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
             ) ?: ""
         } catch (e: Exception) { "" }
-        return enabled.contains(context.packageName)
+        val service = android.content.ComponentName(context, com.detox.app.platform.DetoxAccessibilityService::class.java)
+        return enabled.split(':').mapNotNull(android.content.ComponentName::unflattenFromString).contains(service)
     }
 
     /** Launch a controlled app through its launcher intent (goes through the barrier). */
@@ -177,5 +180,6 @@ class DashboardViewModel @Inject constructor(
         val usageStats: Boolean = false,
         val accessibility: Boolean = false,
         val notifications: Boolean = true,
+        val refreshedAtMs: Long = 0,
     )
 }

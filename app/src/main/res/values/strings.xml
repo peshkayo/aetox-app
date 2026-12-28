@@ -54,6 +54,8 @@
     <!-- History -->
     <string name="history_title">История сессий</string>
     <string name="history_empty">Сессий пока не было</string>
+    <string name="history_in_progress">ещё идёт</string>
+    <string name="history_session_details">%1$s · %2$s · уровень %3$d</string>
 
     <!-- Settings -->
     <string name="settings_title">Настройки</string>

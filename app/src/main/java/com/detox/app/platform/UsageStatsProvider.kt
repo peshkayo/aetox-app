@@ -23,7 +23,7 @@ class UsageStatsProvider @Inject constructor(
     fun isPermissionGranted(): Boolean {
         val appOps = context.getSystemService(AppOpsManager::class.java) ?: return false
         return try {
-            appOps.unsafeCheckOpNoThrow(
+            appOps.checkOpNoThrow(
                 AppOpsManager.OPSTR_GET_USAGE_STATS,
                 Process.myUid(),
                 context.packageName,

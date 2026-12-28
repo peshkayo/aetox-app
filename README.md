@@ -37,8 +37,8 @@ Instagram или YouTube в осознанный выбор.
   светлая/тёмная тема
 - 📱 **Виджет** на домашний экран: статус барьера и обратный отсчёт
 - 🔁 Автовосстановление состояния сессии после перезагрузки
-- 📊 Статистика: использование сегодня + график активности за 7 дней
-- 🕘 История сессий, Room + DataStore
+- 📊 Статистика: использование сегодня + график сессий и фактическое время за 7 дней
+- 🕘 История сессий с названиями приложений и реальной длительностью, Room + DataStore
 - 🔒 Полностью локально: без аккаунтов, аналитики и сети
 
 ## Технологии
@@ -59,7 +59,8 @@ Coroutines/StateFlow · JUnit
 ```bash
 ./gradlew assembleDebug     # -> app/build/outputs/apk/debug/app-debug.apk
 ./gradlew assembleRelease   # подписанный APK (нужен local.properties с detox.* ключами)
-./gradlew test              # unit-тесты (генератор уравнений, SessionCoordinator)
+./gradlew testDebugUnitTest  # unit-тесты (генератор уравнений, SessionCoordinator)
+./gradlew lintDebug          # статические проверки Android
 ```
 
 ## Установка и настройка

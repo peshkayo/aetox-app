@@ -1,5 +1,8 @@
 package com.detox.app.data.repository
 
+import androidx.room.withTransaction
+import com.detox.app.data.local.DetoxDatabase
+
 import com.detox.app.data.local.dao.ControlledAppDao
 import com.detox.app.data.local.dao.DayStat
 import com.detox.app.data.local.dao.CooldownDao
@@ -16,6 +19,7 @@ import javax.inject.Singleton
 
 @Singleton
 class SessionRepository @Inject constructor(
+    private val database: DetoxDatabase,
     private val sessionDao: SessionDao,
     private val attemptDao: EquationAttemptDao,
     private val cooldownDao: CooldownDao,
@@ -26,16 +30,17 @@ class SessionRepository @Inject constructor(
     override suspend fun insertSession(session: SessionEntity): Long =
         sessionDao.insert(session)
 
-    override suspend fun updateSessionStatus(id: Long, status: String, endedAt: Long?) =
-        sessionDao.updateStatus(id, status, endedAt)
+    override suspend fun finishSession(id: Long, endedAt: Long, cooldown: CooldownEntity) {
+        database.withTransaction {
+            sessionDao.updateStatus(id, "completed", endedAt)
+            cooldownDao.insert(cooldown)
+        }
+    }
 
     override suspend fun getActiveSession(): SessionEntity? = sessionDao.getActiveSession()
 
     override suspend fun insertAttempt(attempt: EquationAttemptEntity): Long =
         attemptDao.insert(attempt)
-
-    override suspend fun insertCooldown(cooldown: CooldownEntity): Long =
-        cooldownDao.insert(cooldown)
 
     override suspend fun getLatestCooldown(): CooldownEntity? = cooldownDao.getLatest()
 

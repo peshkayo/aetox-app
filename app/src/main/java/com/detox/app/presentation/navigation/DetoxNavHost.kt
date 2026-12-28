@@ -1,5 +1,7 @@
 package com.detox.app.presentation.navigation
 
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -41,7 +43,11 @@ fun DetoxNavHost(
                 snapshot.state == AppState.Intercepted -> Routes.EQUATION
             else -> null
         }
-        if (route != null) {
+        if (route == null && snapshot.state == AppState.Idle &&
+            navController.currentDestination?.route in listOf(Routes.SESSION, Routes.COOLDOWN)
+        ) {
+            navController.popBackStack(Routes.DASHBOARD, inclusive = false)
+        } else if (route != null) {
             navController.navigate(route) {
                 launchSingleTop = true
                 popUpTo(Routes.DASHBOARD) { saveState = true }
@@ -51,6 +57,7 @@ fun DetoxNavHost(
 
     NavHost(
         navController = navController,
+        modifier = Modifier.safeDrawingPadding(),
         startDestination = if (onboardingCompleted) Routes.DASHBOARD else Routes.ONBOARDING,
     ) {
         composable(Routes.ONBOARDING) {

@@ -51,7 +51,8 @@ interface SessionDao {
     @Query(
         """SELECT strftime('%Y-%m-%d', startedAt / 1000, 'unixepoch', 'localtime') AS day,
            COUNT(*) AS sessions,
-           COALESCE(SUM(plannedDurationSeconds), 0) / 60 AS minutes
+           COALESCE(SUM(CASE WHEN endedAt IS NULL THEN 0
+               ELSE MIN(plannedDurationSeconds * 1000, MAX(0, endedAt - startedAt)) END), 0) / 1000 AS seconds
            FROM sessions
            WHERE startedAt >= :sinceMs
            GROUP BY day"""
@@ -63,7 +64,7 @@ interface SessionDao {
 data class DayStat(
     val day: String,
     val sessions: Int,
-    val minutes: Int,
+    val seconds: Int,
 )
 
 @Dao

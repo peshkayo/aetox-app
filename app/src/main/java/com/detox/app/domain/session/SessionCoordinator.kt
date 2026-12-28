@@ -17,10 +17,9 @@ interface SessionStore {
     /** Sessions started during the current local calendar day. */
     suspend fun countSessionsToday(): Int
     suspend fun insertSession(session: SessionEntity): Long
-    suspend fun updateSessionStatus(id: Long, status: String, endedAt: Long?)
+    suspend fun finishSession(id: Long, endedAt: Long, cooldown: CooldownEntity)
     suspend fun getActiveSession(): SessionEntity?
     suspend fun insertAttempt(attempt: EquationAttemptEntity): Long
-    suspend fun insertCooldown(cooldown: CooldownEntity): Long
     suspend fun getLatestCooldown(): CooldownEntity?
 }
 
@@ -67,11 +66,15 @@ class SessionCoordinator(
     suspend fun onControlledAppLaunched(packageName: String): Boolean = mutex.withLock {
         expireIfNeededLocked()
         val snap = _snapshot.value
-        if (snap.activeSession?.packageName == packageName) return true
+        snap.activeSession?.let { return it.packageName == packageName }
         if (snap.isCooldownActive) {
             _snapshot.value = snap.copy(state = AppState.Cooldown)
             return false
         }
+        // Duplicate window events must not reset a challenge the user is already solving.
+        if (snap.interceptedPackage == packageName &&
+            (snap.state == AppState.EquationChallenge || snap.state == AppState.DurationSelection)
+        ) return false
         startChallenge(packageName)
         false
     }
@@ -133,6 +136,8 @@ class SessionCoordinator(
             difficultyLevel = level.sessionsThreshold,
         )
         val id = store.insertSession(session)
+        pendingPackage = null
+        currentEquation = null
         val sessionsToday = store.countSessionsToday()
         _snapshot.value = snap.copy(
             state = AppState.ActiveSession,
@@ -186,13 +191,19 @@ class SessionCoordinator(
 
     /** Restores state after process death using persisted rows. */
     suspend fun restore() = mutex.withLock {
+        // Do not replace a live monotonic timer with wall-clock-derived time.
+        if (_snapshot.value.activeSession != null) {
+            expireIfNeededLocked()
+            refreshSessionsToday()
+            return@withLock
+        }
         val activeRow = store.getActiveSession()
         if (activeRow != null) {
             // Session rows store wall-clock times; rebuild the monotonic anchor
             // conservatively — if we cannot prove time remains, expire it.
             val elapsedNow = elapsedClock()
             val wallNow = wallClock()
-            val startedElapsed = elapsedNow - (wallNow - activeRow.startedAt)
+            val startedElapsed = elapsedNow - (wallNow - activeRow.startedAt).coerceAtLeast(0L)
             val info = ActiveSessionInfo(
                 sessionId = activeRow.id,
                 packageName = activeRow.packageName,
@@ -201,7 +212,7 @@ class SessionCoordinator(
                 difficultyLevel = activeRow.difficultyLevel,
             )
             if (info.isExpired(elapsedNow)) {
-                endActiveSessionLocked()
+                finishSessionLocked(activeRow.id, activeRow.startedAt + info.plannedDurationMs)
             } else {
                 _snapshot.value = _snapshot.value.copy(
                     state = AppState.ActiveSession,
@@ -210,12 +221,15 @@ class SessionCoordinator(
             }
         } else {
             val cooldown = store.getLatestCooldown()
-            if (cooldown != null && cooldown.endsAt > wallClock()) {
+            val now = wallClock()
+            if (cooldown != null && cooldown.endsAt > now) {
                 _snapshot.value = _snapshot.value.copy(
                     state = AppState.Cooldown,
-                    cooldownRemainingMs = cooldown.endsAt - wallClock(),
+                    cooldownRemainingMs = cooldown.endsAt - now,
                     cooldownEndsAtMs = cooldown.endsAt,
                 )
+            } else {
+                expireIfNeededLocked()
             }
         }
         refreshSessionsToday()
@@ -242,22 +256,27 @@ class SessionCoordinator(
     private suspend fun endActiveSessionLocked() {
         val snap = _snapshot.value
         val active = snap.activeSession ?: return
-        store.updateSessionStatus(active.sessionId, "completed", wallClock())
+        finishSessionLocked(active.sessionId, wallClock())
+    }
+
+    private suspend fun finishSessionLocked(sessionId: Long, endedAt: Long) {
         val cooldownMs = cooldownMinutes.coerceIn(1, 120) * 60_000L
-        val endsAt = wallClock() + cooldownMs
-        store.insertCooldown(
-            CooldownEntity(wallClock(), endsAt, active.sessionId)
+        val endsAt = endedAt + cooldownMs
+        store.finishSession(
+            sessionId, endedAt,
+            CooldownEntity(startedAt = endedAt, endsAt = endsAt, sourceSessionId = sessionId),
         )
+        val remaining = (endsAt - wallClock()).coerceAtLeast(0L)
         pendingPackage = null
         currentEquation = null
         val sessionsToday = store.countSessionsToday()
-        _snapshot.value = snap.copy(
-            state = AppState.Cooldown,
+        _snapshot.value = _snapshot.value.copy(
+            state = if (remaining > 0) AppState.Cooldown else AppState.Idle,
             sessionsToday = sessionsToday,
             interceptedPackage = null,
             activeSession = null,
-            cooldownRemainingMs = cooldownMs,
-            cooldownEndsAtMs = endsAt,
+            cooldownRemainingMs = remaining,
+            cooldownEndsAtMs = if (remaining > 0) endsAt else 0,
         )
     }
 

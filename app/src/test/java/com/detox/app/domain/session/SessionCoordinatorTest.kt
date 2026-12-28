@@ -32,19 +32,16 @@ private class FakeSessionStore : SessionStore {
         sessionsTodayCount++
         return id
     }
-    override suspend fun updateSessionStatus(id: Long, status: String, endedAt: Long?) {
+    override suspend fun finishSession(id: Long, endedAt: Long, cooldown: CooldownEntity) {
         val i = sessions.indexOfFirst { it.id == id }
-        if (i >= 0) sessions[i] = sessions[i].copy(status = status, endedAt = endedAt)
+        if (i >= 0) sessions[i] = sessions[i].copy(status = "completed", endedAt = endedAt)
+        cooldowns += cooldown
     }
     override suspend fun getActiveSession(): SessionEntity? =
         sessions.firstOrNull { it.status == "active" }
     override suspend fun insertAttempt(attempt: EquationAttemptEntity): Long {
         attempts += attempt
         return attempts.size.toLong()
-    }
-    override suspend fun insertCooldown(cooldown: CooldownEntity): Long {
-        cooldowns += cooldown
-        return cooldowns.size.toLong()
     }
     override suspend fun getLatestCooldown(): CooldownEntity? = cooldowns.maxByOrNull { it.endsAt }
 }
@@ -164,7 +161,6 @@ class SessionCoordinatorTest {
         coordinator.onControlledAppLaunched("pkg")
         coordinator.submitAnswer(correctAnswer())
         coordinator.startSession(5)
-        val startedWall = store.sessions.first().startedAt
 
         val fresh = SessionCoordinator(
             store = store,
@@ -185,5 +181,99 @@ class SessionCoordinatorTest {
         elapsed += 2 * 60_000
         fresh.expireIfNeeded()
         assertEquals(AppState.Cooldown, fresh.snapshot.value.state)
+    }
+
+    private fun restarted(): SessionCoordinator = SessionCoordinator(
+        store = store,
+        equationGenerator = EquationGenerator(Random(2)),
+        elapsedClock = { elapsed },
+        wallClock = { wall },
+    )
+
+    @Test
+    fun `cooldown timestamps persist and restore after process death`() = runTest {
+        coordinator.onControlledAppLaunched("pkg")
+        coordinator.submitAnswer(correctAnswer())
+        assertTrue(coordinator.startSession(5))
+        elapsed += 60_000
+        wall += 60_000
+        coordinator.endActiveSession()
+        val row = store.cooldowns.single()
+        assertEquals(0L, row.id)
+        assertEquals(wall, row.startedAt)
+        assertEquals(wall + 600_000, row.endsAt)
+        assertEquals(store.sessions.single().id, row.sourceSessionId)
+        wall += 240_000
+        val fresh = restarted()
+        fresh.restore()
+        assertEquals(AppState.Cooldown, fresh.snapshot.value.state)
+        assertEquals(360_000L, fresh.snapshot.value.cooldownRemainingMs)
+    }
+
+    @Test
+    fun `expired persisted session closes once with remaining cooldown`() = runTest {
+        coordinator.onControlledAppLaunched("pkg")
+        coordinator.submitAnswer(correctAnswer())
+        coordinator.startSession(1)
+        val plannedEnd = wall + 60_000L
+        elapsed += 120_000
+        wall += 120_000
+        val fresh = restarted()
+        fresh.restore()
+        assertNull(store.getActiveSession())
+        assertEquals(plannedEnd, store.sessions.single().endedAt)
+        assertEquals(AppState.Cooldown, fresh.snapshot.value.state)
+        assertEquals(540_000L, fresh.snapshot.value.cooldownRemainingMs)
+        fresh.restore()
+        assertEquals(1, store.cooldowns.size)
+        wall += 540_000
+        restarted().also { it.restore(); assertEquals(AppState.Idle, it.snapshot.value.state) }
+    }
+
+    @Test
+    fun `restore after both session and cooldown elapsed returns idle`() = runTest {
+        coordinator.onControlledAppLaunched("pkg")
+        coordinator.submitAnswer(correctAnswer())
+        coordinator.startSession(1)
+        wall += 3_600_000
+        elapsed += 3_600_000
+        val fresh = restarted()
+        fresh.restore()
+        assertEquals(AppState.Idle, fresh.snapshot.value.state)
+        assertNull(store.getActiveSession())
+        assertEquals(0L, fresh.snapshot.value.cooldownRemainingMs)
+    }
+
+    @Test
+    fun `live restore preserves monotonic timer across clock changes`() = runTest {
+        coordinator.onControlledAppLaunched("pkg")
+        coordinator.submitAnswer(correctAnswer())
+        coordinator.startSession(5)
+        elapsed += 60_000
+        wall -= 10_000
+        coordinator.restore()
+        assertEquals(240_000L, coordinator.snapshot.value.activeSession!!.remainingMs(elapsed))
+    }
+
+    @Test
+    fun `other controlled app does not replace running session state`() = runTest {
+        coordinator.onControlledAppLaunched("pkg")
+        coordinator.submitAnswer(correctAnswer())
+        coordinator.startSession(5)
+        assertFalse(coordinator.onControlledAppLaunched("other"))
+        assertEquals(AppState.ActiveSession, coordinator.snapshot.value.state)
+        assertEquals("pkg", coordinator.snapshot.value.activeSession?.packageName)
+        assertNull(coordinator.currentEquation())
+    }
+
+    @Test
+    fun `duplicate launch does not reset an ongoing challenge or chosen duration`() = runTest {
+        coordinator.onControlledAppLaunched("pkg")
+        val eq = coordinator.currentEquation()
+        coordinator.onControlledAppLaunched("pkg")
+        assertEquals(eq, coordinator.currentEquation())
+        coordinator.submitAnswer(correctAnswer())
+        coordinator.onControlledAppLaunched("pkg")
+        assertEquals(AppState.DurationSelection, coordinator.snapshot.value.state)
     }
 }

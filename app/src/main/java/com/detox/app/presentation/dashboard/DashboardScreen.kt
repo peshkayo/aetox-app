@@ -14,8 +14,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AssistChip
 import com.detox.app.presentation.theme.GlassCard
@@ -24,7 +24,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,7 +44,10 @@ fun DashboardScreen(
     viewModel: DashboardViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { viewModel.refreshPermissions() }
+    LifecycleResumeEffect(Unit) {
+        viewModel.refreshPermissions()
+        onPauseOrDispose { }
+    }
 
     val notifPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -53,6 +56,7 @@ fun DashboardScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
@@ -135,7 +139,7 @@ fun DashboardScreen(
                     )
                     WeekChart(state.weekStats)
                     val totalSessions = state.weekStats.sumOf { it.sessions }
-                    val totalMinutes = state.weekStats.sumOf { it.minutes }
+                    val totalMinutes = state.weekStats.sumOf { it.seconds } / 60
                     Text(
                         stringResource(R.string.dashboard_week_total, totalSessions, totalMinutes),
                         style = MaterialTheme.typography.bodySmall,
@@ -154,8 +158,8 @@ fun DashboardScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(state.controlledApps, key = { it.packageName }) { app ->
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                state.controlledApps.forEach { app ->
                     val usageMs = state.usageByPackage[app.packageName]
                     GlassCard(Modifier.fillMaxWidth()) {
                         Row(
