@@ -51,8 +51,8 @@ private fun palette(
     val errContainer = lerp(bg, error, 0.16f)
     fun container(color: Color) = lerp(panel, color, if (dark) 0.22f else 0.13f)
     val base = if (dark) darkColorScheme() else lightColorScheme()
-    fun fixed(color: Color) = lerp(color, Color.White, .58f)
-    fun fixedDim(color: Color) = lerp(color, Color.White, .42f)
+    fun fixed(color: Color) = lerp(color, Color.White, .8f)
+    fun fixedDim(color: Color) = lerp(color, Color.White, .65f)
     return base.copy(
         primary = primary,
         onPrimary = contrastColor(primary),

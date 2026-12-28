@@ -43,6 +43,10 @@ class ThemeTest {
                     c.onSurface to c.surfaceContainerHighest,
                     c.onPrimaryFixed to c.primaryFixed,
                     c.onPrimaryFixedVariant to c.primaryFixedDim,
+                    c.onSecondaryFixed to c.secondaryFixed,
+                    c.onSecondaryFixedVariant to c.secondaryFixedDim,
+                    c.onTertiaryFixed to c.tertiaryFixed,
+                    c.onTertiaryFixedVariant to c.tertiaryFixedDim,
                 )
                 roles.forEach { (fg, bg) ->
                     assertTrue("$style (dark=$dark): $fg on $bg gives ${ratio(fg, bg)}",
