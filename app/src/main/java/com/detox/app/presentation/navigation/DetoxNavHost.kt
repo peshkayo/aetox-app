@@ -44,7 +44,7 @@ fun DetoxNavHost(
             else -> null
         }
         if (route == null && snapshot.state == AppState.Idle &&
-            navController.currentDestination?.route in listOf(Routes.SESSION, Routes.COOLDOWN)
+            navController.currentDestination?.route in listOf(Routes.SESSION, Routes.COOLDOWN, Routes.EQUATION, Routes.DURATION)
         ) {
             navController.popBackStack(Routes.DASHBOARD, inclusive = false)
         } else if (route != null) {
@@ -79,9 +79,9 @@ fun DetoxNavHost(
                 onPickApps = { navController.navigate(Routes.APP_PICKER) },
             )
         }
-        composable(Routes.EQUATION) { EquationScreen(navController = navController) }
-        composable(Routes.DURATION) { DurationScreen(navController = navController) }
-        composable(Routes.SESSION) { SessionScreen(navController = navController) }
+        composable(Routes.EQUATION) { EquationScreen() }
+        composable(Routes.DURATION) { DurationScreen() }
+        composable(Routes.SESSION) { SessionScreen() }
         composable(Routes.COOLDOWN) { CooldownScreen(navController = navController) }
         composable(Routes.HISTORY) { HistoryScreen() }
         composable(Routes.SETTINGS) {

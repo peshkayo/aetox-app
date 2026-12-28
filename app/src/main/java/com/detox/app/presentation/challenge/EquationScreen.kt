@@ -13,7 +13,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,24 +28,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavController
 import com.detox.app.R
-import com.detox.app.presentation.navigation.Routes
 
 @Composable
 fun EquationScreen(
-    navController: NavController? = null,
     viewModel: EquationViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var input by remember { mutableStateOf("") }
 
-    LaunchedEffect(state.solved) {
-        if (state.solved) {
-            viewModel.consumeSolved()
-            navController?.navigate(Routes.DURATION)
-        }
-    }
+    BackHandler(onBack = viewModel::cancel)
 
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
@@ -59,7 +51,7 @@ fun EquationScreen(
                 enabled = !state.solved,
             ) {
                 Text(
-                    stringResource(R.string.equation_skip, state.skipsRemaining),
+                    stringResource(R.string.equation_skip, state.skipsRemaining, state.skipDurationMinutes),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }

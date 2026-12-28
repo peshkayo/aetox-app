@@ -11,13 +11,13 @@ enum class AppState {
     /** Math challenge is being solved. */
     EquationChallenge,
 
-    /** Correct answer given; user picks 1/3/5/10 minutes. */
+    /** Correct answer given; user picks a configured duration. */
     DurationSelection,
 
     /** A session grant is active for a controlled package. */
     ActiveSession,
 
-    /** Post-session mandatory 10-minute cooldown. */
+    /** Post-session cooldown (if configured). */
     Cooldown,
 
     /** A required Android permission (accessibility / usage stats) is missing. */
@@ -35,6 +35,8 @@ data class SessionSnapshot(
     val cooldownRemainingMs: Long = 0,
     /** Epoch millis when cooldown ends, if active. */
     val cooldownEndsAtMs: Long = 0,
+    /** Length of the already-started cooldown, not the next-session preference. */
+    val cooldownDurationMs: Long = 0,
     /** Sessions already started today (drives difficulty). */
     val sessionsToday: Int = 0,
 ) {

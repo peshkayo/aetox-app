@@ -44,6 +44,13 @@ class SessionRepository @Inject constructor(
 
     override suspend fun getLatestCooldown(): CooldownEntity? = cooldownDao.getLatest()
 
+    override suspend fun clearHistory() {
+        database.withTransaction {
+            attemptDao.clear()
+            sessionDao.clearCompleted()
+        }
+    }
+
     fun observeRecentSessions(limit: Int = 50): Flow<List<SessionEntity>> =
         sessionDao.observeRecent(limit)
 

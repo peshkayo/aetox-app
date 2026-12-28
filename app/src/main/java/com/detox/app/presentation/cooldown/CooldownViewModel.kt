@@ -3,6 +3,7 @@ package com.detox.app.presentation.cooldown
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.detox.app.domain.session.SessionCoordinator
+import com.detox.app.domain.session.remainingSeconds
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,7 +16,7 @@ import javax.inject.Inject
 
 data class CooldownUiState(
     val remainingSeconds: Long = 0,
-    val cooldownMinutes: Int = SessionCoordinator.COOLDOWN_MINUTES,
+    val cooldownMinutes: Int = 10,
 )
 
 @HiltViewModel
@@ -30,8 +31,8 @@ class CooldownViewModel @Inject constructor(
             (snap.cooldownEndsAtMs - now).coerceAtLeast(0)
         } else snap.cooldownRemainingMs
         CooldownUiState(
-            remainingSeconds = remainingMs / 1000,
-            cooldownMinutes = coordinator.cooldownMinutes,
+            remainingSeconds = remainingSeconds(remainingMs),
+            cooldownMinutes = (snap.cooldownDurationMs / 60_000L).toInt(),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), CooldownUiState())
 

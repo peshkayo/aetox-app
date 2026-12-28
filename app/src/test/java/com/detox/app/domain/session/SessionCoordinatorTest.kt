@@ -44,6 +44,11 @@ private class FakeSessionStore : SessionStore {
         return attempts.size.toLong()
     }
     override suspend fun getLatestCooldown(): CooldownEntity? = cooldowns.maxByOrNull { it.endsAt }
+    override suspend fun clearHistory() {
+        sessions.removeAll { it.status != "active" }
+        attempts.clear()
+        sessionsTodayCount = sessions.size
+    }
 }
 
 class SessionCoordinatorTest {
@@ -52,17 +57,20 @@ class SessionCoordinatorTest {
     private lateinit var coordinator: SessionCoordinator
     private var elapsed = 0L
     private var wall = 1_000_000L
+    private var timers = TimerSettings()
 
     @Before
     fun setUp() {
         store = FakeSessionStore()
         elapsed = 0
         wall = 1_000_000
+        timers = TimerSettings()
         coordinator = SessionCoordinator(
             store = store,
             equationGenerator = EquationGenerator(Random(1)),
             elapsedClock = { elapsed },
             wallClock = { wall },
+            loadTimers = { timers },
         )
     }
 
@@ -99,7 +107,7 @@ class SessionCoordinatorTest {
     }
 
     @Test
-    fun `session duration is capped at ten minutes`() = runTest {
+    fun `default session duration is capped at ten minutes`() = runTest {
         coordinator.onControlledAppLaunched("pkg")
         coordinator.submitAnswer(correctAnswer())
         assertFalse(coordinator.startSession(15))
@@ -126,7 +134,7 @@ class SessionCoordinatorTest {
         val snap = coordinator.snapshot.value
         assertEquals(AppState.Cooldown, snap.state)
         assertNull(snap.activeSession)
-        assertEquals(SessionCoordinator.COOLDOWN_MINUTES * 60_000L, snap.cooldownRemainingMs)
+        assertEquals(TimerSettings().cooldownMinutes * 60_000L, snap.cooldownRemainingMs)
         assertEquals(1, store.cooldowns.size)
     }
 
@@ -167,6 +175,7 @@ class SessionCoordinatorTest {
             equationGenerator = EquationGenerator(Random(2)),
             elapsedClock = { elapsed },
             wallClock = { wall },
+            loadTimers = { timers },
         )
         fresh.restore()
         val snap = fresh.snapshot.value
@@ -188,6 +197,7 @@ class SessionCoordinatorTest {
         equationGenerator = EquationGenerator(Random(2)),
         elapsedClock = { elapsed },
         wallClock = { wall },
+        loadTimers = { timers },
     )
 
     @Test
@@ -275,5 +285,90 @@ class SessionCoordinatorTest {
         coordinator.submitAnswer(correctAnswer())
         coordinator.onControlledAppLaunched("pkg")
         assertEquals(AppState.DurationSelection, coordinator.snapshot.value.state)
+    }
+
+    @Test
+    fun `custom session maximum and preset drive real timer`() = runTest {
+        timers = TimerSettings(maxSessionMinutes = 90, sessionDurations = setOf(15, 45, 90), cooldownMinutes = 25)
+        coordinator.onControlledAppLaunched("pkg")
+        assertFalse(coordinator.startSession(45))
+        coordinator.submitAnswer(correctAnswer())
+        assertFalse(coordinator.startSession(30))
+        assertFalse(coordinator.startSession(91))
+        assertTrue(coordinator.startSession(45))
+        assertEquals(45 * 60_000L, coordinator.snapshot.value.activeSession!!.plannedDurationMs)
+        timers = timers.copy(maxSessionMinutes = 5, sessionDurations = setOf(5))
+        assertEquals(45 * 60_000L, coordinator.snapshot.value.activeSession!!.plannedDurationMs)
+        coordinator.endActiveSession()
+        assertEquals(25 * 60_000L, coordinator.snapshot.value.cooldownRemainingMs)
+    }
+
+    @Test
+    fun `zero cooldown returns idle immediately and stays idle on restore`() = runTest {
+        timers = timers.copy(cooldownMinutes = 0)
+        coordinator.onControlledAppLaunched("pkg")
+        coordinator.submitAnswer(correctAnswer())
+        assertTrue(coordinator.startSession(1))
+        coordinator.endActiveSession()
+        assertEquals(AppState.Idle, coordinator.snapshot.value.state)
+        assertEquals(0L, coordinator.snapshot.value.cooldownRemainingMs)
+        restarted().also { it.restore(); assertEquals(AppState.Idle, it.snapshot.value.state) }
+    }
+
+    @Test
+    fun `active cooldown preserves its original configured length`() = runTest {
+        timers = timers.copy(cooldownMinutes = 90)
+        coordinator.onControlledAppLaunched("pkg")
+        coordinator.submitAnswer(correctAnswer())
+        coordinator.startSession(1)
+        coordinator.endActiveSession()
+        timers = timers.copy(cooldownMinutes = 0)
+        wall += 10 * 60_000
+        val restored = restarted()
+        restored.restore()
+        assertEquals(80 * 60_000L, restored.snapshot.value.cooldownRemainingMs)
+        assertEquals(90 * 60_000L, restored.snapshot.value.cooldownDurationMs)
+    }
+
+    @Test
+    fun `configured skip works independently of durations and logs one use`() = runTest {
+        timers = TimerSettings(maxSessionMinutes = 30, sessionDurations = setOf(15, 30), skipDurationMinutes = 7)
+        coordinator.onControlledAppLaunched("pkg")
+        var uses = 0
+        assertTrue(coordinator.startSkippedSession { uses++ })
+        assertFalse(coordinator.startSkippedSession { uses++ })
+        assertEquals(1, uses)
+        assertEquals(7 * 60_000L, coordinator.snapshot.value.activeSession!!.plannedDurationMs)
+    }
+
+    @Test
+    fun `disabled skips and cancelled challenge cannot start a session`() = runTest {
+        timers = timers.copy(skipLimit = 0)
+        coordinator.onControlledAppLaunched("pkg")
+        assertFalse(coordinator.startSkippedSession())
+        coordinator.submitAnswer(correctAnswer())
+        coordinator.cancelChallenge()
+        assertEquals(AppState.Idle, coordinator.snapshot.value.state)
+        assertFalse(coordinator.startSession(1))
+        assertFalse(coordinator.onControlledAppLaunched("pkg"))
+        assertEquals(AppState.EquationChallenge, coordinator.snapshot.value.state)
+    }
+
+    @Test
+    fun `history reset preserves a running session and cooldown preference`() = runTest {
+        timers = timers.copy(cooldownMinutes = 0)
+        coordinator.onControlledAppLaunched("pkg")
+        coordinator.submitAnswer(correctAnswer())
+        coordinator.startSession(1)
+        coordinator.endActiveSession()
+        coordinator.onControlledAppLaunched("pkg")
+        coordinator.submitAnswer(correctAnswer())
+        coordinator.startSession(3)
+        val activeId = coordinator.snapshot.value.activeSession!!.sessionId
+        coordinator.clearHistory()
+        assertEquals(1, store.sessions.size)
+        assertEquals(activeId, store.sessions.single().id)
+        assertEquals(activeId, coordinator.snapshot.value.activeSession!!.sessionId)
+        assertEquals(0, store.attempts.size)
     }
 }

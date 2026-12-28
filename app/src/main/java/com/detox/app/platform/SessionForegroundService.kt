@@ -12,6 +12,9 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import com.detox.app.MainActivity
 import com.detox.app.R
+import com.detox.app.data.local.SettingsDataStore
+import com.detox.app.domain.session.remainingSeconds
+import com.detox.app.domain.session.formatCountdown
 import com.detox.app.domain.session.AppState
 import com.detox.app.domain.session.SessionCoordinator
 import com.detox.app.widget.DetoxWidgetUpdater
@@ -20,10 +23,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
-import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
 /**
@@ -39,10 +43,13 @@ import javax.inject.Inject
 class SessionForegroundService : Service() {
 
     @Inject lateinit var coordinator: SessionCoordinator
+    @Inject lateinit var settings: SettingsDataStore
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var ticker: Job? = null
     private var wasActive = false
+    private var observer: Job? = null
+    private var alertedSessionId: Long? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -52,7 +59,7 @@ class SessionForegroundService : Service() {
             NOTIFICATION_ID,
             buildNotification(getString(R.string.session_title), CHANNEL_ID, ongoing = true),
         )
-        scope.launch {
+        if (observer?.isActive != true) observer = scope.launch {
             coordinator.snapshot.collectLatest { snap ->
                 val active = snap.state == AppState.ActiveSession && snap.activeSession != null
                 when {
@@ -88,7 +95,7 @@ class SessionForegroundService : Service() {
             if (remaining == null || snap.state != AppState.ActiveSession) break
             updateTimerNotification(formatRemaining(remaining))
             DetoxWidgetUpdater.update(this, snap)
-            maybeShowEndingAlert(remaining)
+            snap.activeSession?.let { maybeShowEndingAlert(it.sessionId, remaining) }
             delay(1000)
         }
     }
@@ -99,12 +106,14 @@ class SessionForegroundService : Service() {
             .notify(NOTIFICATION_ID, buildNotification(remaining, CHANNEL_ID, ongoing = true))
     }
 
-    /**
-     * Heads-up alert during the last [ENDING_ALERT_MS]. Posted once when the
-     * threshold is crossed; text keeps updating without re-alerting.
-     */
-    private fun maybeShowEndingAlert(remainingMs: Long) {
-        if (remainingMs !in 1..ENDING_ALERT_MS) return
+    /** Heads-up warning is optional and posted once per active service session. */
+    private suspend fun maybeShowEndingAlert(sessionId: Long, remainingMs: Long) {
+        val timers = settings.timerSettings.first()
+        if (timers.endingWarningSeconds == 0) {
+            cancelEndingAlert()
+            return
+        }
+        if (alertedSessionId == sessionId || !timers.shouldWarn(remainingMs)) return
         val nm = getSystemService(NotificationManager::class.java)
         nm.notify(
             ALERT_NOTIFICATION_ID,
@@ -117,6 +126,13 @@ class SessionForegroundService : Service() {
                 .setContentIntent(contentIntent())
                 .build(),
         )
+        alertedSessionId = sessionId
+    }
+
+    override fun onDestroy() {
+        scope.cancel()
+        cancelEndingAlert()
+        super.onDestroy()
     }
 
     private fun cancelEndingAlert() {
@@ -163,8 +179,8 @@ class SessionForegroundService : Service() {
             .build()
 
     private fun formatRemaining(ms: Long): String {
-        val totalSec = TimeUnit.MILLISECONDS.toSeconds(ms)
-        return "%d:%02d".format(totalSec / 60, totalSec % 60)
+        val totalSec = remainingSeconds(ms)
+        return formatCountdown(totalSec)
     }
 
     companion object {
@@ -172,7 +188,6 @@ class SessionForegroundService : Service() {
         private const val CHANNEL_ENDING = "session_ending"
         private const val NOTIFICATION_ID = 42
         private const val ALERT_NOTIFICATION_ID = 43
-        private const val ENDING_ALERT_MS = 30_000L
 
         fun start(context: Context) {
             val intent = Intent(context, SessionForegroundService::class.java)

@@ -1,13 +1,16 @@
 package com.detox.app.presentation.duration
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import com.detox.app.presentation.theme.GlassCard
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -19,61 +22,37 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavController
 import com.detox.app.R
-import com.detox.app.presentation.navigation.Routes
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun DurationScreen(
-    navController: NavController? = null,
-    viewModel: DurationViewModel = hiltViewModel(),
-) {
+fun DurationScreen(viewModel: DurationViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    BackHandler(onBack = viewModel::cancel)
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(stringResource(R.string.duration_title), style = MaterialTheme.typography.headlineMedium)
-        state.interceptedPackage?.let {
-            Text(stringResource(R.string.duration_for_app, it), style = MaterialTheme.typography.bodyMedium)
-        }
+        state.appName?.let { Text(stringResource(R.string.duration_for_app, it), style = MaterialTheme.typography.bodyMedium) }
+        Text(stringResource(R.string.duration_max_note, state.maxMinutes), color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(
-            stringResource(R.string.duration_max_note),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            if (state.cooldownMinutes == 0) stringResource(R.string.duration_no_cooldown)
+            else stringResource(R.string.duration_next_cooldown, state.cooldownMinutes),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)) {
             state.durations.forEach { minutes ->
-                GlassCard {
-                    Column(
-                        Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Text("$minutes", style = MaterialTheme.typography.headlineMedium)
-                        Text("мин", style = MaterialTheme.typography.labelMedium)
-                    }
+                Button(onClick = { viewModel.startSession(minutes) }) {
+                    Text(stringResource(R.string.duration_minutes, minutes))
                 }
             }
         }
-
-        // Explicit per-duration launch buttons — no auto-selection.
-        state.durations.forEach { minutes ->
-            Button(
-                onClick = {
-                    viewModel.startSession(minutes) {
-                        navController?.navigate(Routes.SESSION) {
-                            popUpTo(Routes.DURATION) { inclusive = true }
-                        }
-                    }
-                },
-                modifier = Modifier.fillMaxWidth(),
-            ) { Text("Начать на $minutes мин") }
-        }
-        OutlinedButton(onClick = { navController?.popBackStack() }, modifier = Modifier.fillMaxWidth()) {
-            Text("Отмена")
+        OutlinedButton(onClick = viewModel::cancel, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.cancel_action))
         }
     }
 }

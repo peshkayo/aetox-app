@@ -18,6 +18,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.flow.first
 import javax.inject.Singleton
 
 @Module
@@ -43,6 +44,7 @@ object AppModule {
     fun provideSessionCoordinator(
         store: SessionStore,
         generator: EquationGenerator,
+        settings: SettingsDataStore,
     ): SessionCoordinator = SessionCoordinator(
         store = store,
         equationGenerator = generator,
@@ -50,5 +52,6 @@ object AppModule {
         // for persisted timestamps (session rows, cooldown deadlines).
         elapsedClock = { SystemClock.elapsedRealtime() },
         wallClock = { System.currentTimeMillis() },
+        loadTimers = { settings.timerSettings.first() },
     )
 }

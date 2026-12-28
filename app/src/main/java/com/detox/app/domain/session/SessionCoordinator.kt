@@ -21,6 +21,7 @@ interface SessionStore {
     suspend fun getActiveSession(): SessionEntity?
     suspend fun insertAttempt(attempt: EquationAttemptEntity): Long
     suspend fun getLatestCooldown(): CooldownEntity?
+    suspend fun clearHistory()
 }
 
 /**
@@ -28,8 +29,7 @@ interface SessionStore {
  *
  * Rules enforced here (and unit-tested without Android):
  *  - at most one active session;
- *  - session length capped at [MAX_SESSION_MINUTES];
- *  - exactly [COOLDOWN_MINUTES] cooldown after every finished session;
+ *  - session length and cooldown follow the user's persisted timer settings;
  *  - difficulty level derives from sessions started today, never from
  *    the number of wrong answers;
  *  - all timing uses the injected monotonic clock so it survives wall-clock
@@ -40,6 +40,7 @@ class SessionCoordinator(
     private val equationGenerator: EquationGenerator,
     private val elapsedClock: () -> Long,
     private val wallClock: () -> Long,
+    private val loadTimers: suspend () -> TimerSettings = { TimerSettings() },
 ) {
     private val mutex = Mutex()
 
@@ -50,13 +51,6 @@ class SessionCoordinator(
     private var pendingPackage: String? = null
     private var currentEquation: QuadraticEquation? = null
     private var currentLevel: DifficultyLevel = DifficultyLevel.Easy
-
-    /**
-     * User-configurable values, synced from DataStore by the app layer
-     * (see DetoxApp/SettingsViewModel). Defaults match the spec.
-     */
-    @Volatile var cooldownMinutes: Int = COOLDOWN_MINUTES
-    @Volatile var sessionDurations: Set<Int> = ALLOWED_DURATIONS.toSet()
 
     /**
      * Called by the accessibility layer when a controlled package reaches the
@@ -92,6 +86,7 @@ class SessionCoordinator(
      * @return true when the answer was correct and duration selection may start.
      */
     suspend fun submitAnswer(answer: Long): Boolean = mutex.withLock {
+        if (_snapshot.value.state != AppState.EquationChallenge) return false
         val eq = currentEquation ?: return false
         val correct = eq.discriminant() == answer
         store.insertAttempt(
@@ -116,15 +111,38 @@ class SessionCoordinator(
         }
     }
 
-    /** User explicitly picked a duration and confirmed launch. */
+    /** User explicitly picked a configured duration after solving the challenge. */
     suspend fun startSession(durationMinutes: Int): Boolean = mutex.withLock {
         expireIfNeededLocked()
+        val timers = loadTimers().normalized()
+        if (_snapshot.value.state != AppState.DurationSelection ||
+            durationMinutes !in timers.sessionDurations
+        ) return false
+        startSessionLocked(durationMinutes)
+    }
+
+    /** A daily skip grants its own configured duration, independent of the preset list. */
+    suspend fun startSkippedSession(recordSkip: suspend () -> Unit = {}): Boolean = mutex.withLock {
+        expireIfNeededLocked()
+        val timers = loadTimers().normalized()
+        if (_snapshot.value.state != AppState.EquationChallenge || timers.skipLimit == 0) return false
+        startSessionLocked(timers.skipDurationMinutes, recordSkip)
+    }
+
+    /** Voluntary cancellation returns to the dashboard without starting a session. */
+    suspend fun cancelChallenge() = mutex.withLock {
+        val snap = _snapshot.value
+        if (snap.state == AppState.EquationChallenge || snap.state == AppState.DurationSelection) {
+            pendingPackage = null
+            currentEquation = null
+            _snapshot.value = snap.copy(state = AppState.Idle, interceptedPackage = null)
+        }
+    }
+
+    private suspend fun startSessionLocked(durationMinutes: Int, recordSkip: suspend () -> Unit = {}): Boolean {
         val snap = _snapshot.value
         val pkg = pendingPackage ?: return false
         if (snap.activeSession != null || snap.isCooldownActive) return false
-        if (durationMinutes !in sessionDurations || durationMinutes !in 1..MAX_SESSION_MINUTES) {
-            return false
-        }
 
         val level = currentLevel
         val nowElapsed = elapsedClock()
@@ -136,6 +154,7 @@ class SessionCoordinator(
             difficultyLevel = level.sessionsThreshold,
         )
         val id = store.insertSession(session)
+        recordSkip()
         pendingPackage = null
         currentEquation = null
         val sessionsToday = store.countSessionsToday()
@@ -151,7 +170,7 @@ class SessionCoordinator(
                 difficultyLevel = level.sessionsThreshold,
             ),
         )
-        true
+        return true
     }
 
     /**
@@ -182,6 +201,7 @@ class SessionCoordinator(
                     state = AppState.Idle,
                     cooldownRemainingMs = 0,
                     cooldownEndsAtMs = 0,
+                    cooldownDurationMs = 0,
                 )
             } else if (remaining != snap.cooldownRemainingMs) {
                 _snapshot.value = snap.copy(cooldownRemainingMs = remaining)
@@ -227,11 +247,17 @@ class SessionCoordinator(
                     state = AppState.Cooldown,
                     cooldownRemainingMs = cooldown.endsAt - now,
                     cooldownEndsAtMs = cooldown.endsAt,
+                    cooldownDurationMs = (cooldown.endsAt - cooldown.startedAt).coerceAtLeast(0),
                 )
             } else {
                 expireIfNeededLocked()
             }
         }
+        refreshSessionsToday()
+    }
+
+    suspend fun clearHistory() = mutex.withLock {
+        store.clearHistory()
         refreshSessionsToday()
     }
 
@@ -260,7 +286,7 @@ class SessionCoordinator(
     }
 
     private suspend fun finishSessionLocked(sessionId: Long, endedAt: Long) {
-        val cooldownMs = cooldownMinutes.coerceIn(1, 120) * 60_000L
+        val cooldownMs = loadTimers().normalized().cooldownMinutes * 60_000L
         val endsAt = endedAt + cooldownMs
         store.finishSession(
             sessionId, endedAt,
@@ -277,16 +303,8 @@ class SessionCoordinator(
             activeSession = null,
             cooldownRemainingMs = remaining,
             cooldownEndsAtMs = if (remaining > 0) endsAt else 0,
+            cooldownDurationMs = if (remaining > 0) cooldownMs else 0,
         )
     }
 
-    companion object {
-        val ALLOWED_DURATIONS = listOf(1, 3, 5, 10)
-        const val MAX_SESSION_MINUTES = 10
-        const val COOLDOWN_MINUTES = 10
-
-        /** Daily equation skips; each grants a fixed 1-minute session. */
-        const val MAX_SKIPS_PER_DAY = 3
-        const val SKIP_DURATION_MINUTES = 1
-    }
 }

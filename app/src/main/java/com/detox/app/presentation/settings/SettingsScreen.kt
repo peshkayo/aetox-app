@@ -33,7 +33,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.detox.app.R
-import com.detox.app.data.local.SettingsDataStore
+import com.detox.app.domain.session.TimerSettings
+import androidx.compose.runtime.saveable.rememberSaveable
 import com.detox.app.data.local.ThemePreference
 import com.detox.app.data.local.ThemeStyle
 
@@ -45,12 +46,10 @@ fun SettingsScreen(
 ) {
     val theme by viewModel.theme.collectAsStateWithLifecycle()
     val themeStyle by viewModel.themeStyle.collectAsStateWithLifecycle()
-    val cooldown by viewModel.cooldownMinutes.collectAsStateWithLifecycle()
-    val skipLimit by viewModel.skipLimit.collectAsStateWithLifecycle()
-    val durations by viewModel.sessionDurations.collectAsStateWithLifecycle()
+    val timers by viewModel.timers.collectAsStateWithLifecycle()
+    val durations = timers.sessionDurations
     val apps by viewModel.controlledApps.collectAsStateWithLifecycle()
     var showResetDialog by remember { mutableStateOf(false) }
-    var cooldownInput by remember(cooldown) { mutableStateOf(cooldown.toString()) }
     var customDurationInput by remember { mutableStateOf("") }
 
     Column(
@@ -91,80 +90,91 @@ fun SettingsScreen(
             }
         }
 
-        // --- Cooldown duration (custom, 1-120 min) ---
-        Text(stringResource(R.string.settings_cooldown), style = MaterialTheme.typography.titleMedium)
-        OutlinedTextField(
-            value = cooldownInput,
-            onValueChange = { raw ->
-                cooldownInput = raw.filter { it.isDigit() }.take(3)
-                cooldownInput.toIntOrNull()?.let { viewModel.setCooldownMinutes(it) }
-            },
-            label = { Text(stringResource(R.string.settings_cooldown_field)) },
-            suffix = { Text("мин") },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth(),
+        // --- All user-facing timers ---
+        Text(stringResource(R.string.settings_timers), style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.settings_timers_future), style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        TimerNumberField(
+            label = stringResource(R.string.settings_max_session),
+            value = timers.maxSessionMinutes,
+            range = 1..TimerSettings.MAX_SESSION_MINUTES,
+            unit = stringResource(R.string.minutes_short),
+            onSave = viewModel::setMaxSessionMinutes,
         )
-        Text(
-            stringResource(R.string.settings_cooldown_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        TimerNumberField(
+            label = stringResource(R.string.settings_cooldown_field),
+            value = timers.cooldownMinutes,
+            range = 0..TimerSettings.MAX_COOLDOWN_MINUTES,
+            unit = stringResource(R.string.minutes_short),
+            hint = stringResource(R.string.settings_no_cooldown),
+            onSave = viewModel::setCooldownMinutes,
+        )
+        TimerNumberField(
+            label = stringResource(R.string.settings_skip_limit),
+            value = timers.skipLimit,
+            range = 0..TimerSettings.MAX_SKIP_LIMIT,
+            hint = stringResource(R.string.settings_no_skips),
+            onSave = viewModel::setSkipLimit,
+        )
+        TimerNumberField(
+            label = stringResource(R.string.settings_skip_duration),
+            value = timers.skipDurationMinutes,
+            range = 1..timers.maxSessionMinutes,
+            unit = stringResource(R.string.minutes_short),
+            onSave = viewModel::setSkipDuration,
+        )
+        TimerNumberField(
+            label = stringResource(R.string.settings_ending_warning),
+            value = timers.endingWarningSeconds,
+            range = 0..TimerSettings.MAX_WARNING_SECONDS,
+            unit = stringResource(R.string.seconds_short),
+            hint = stringResource(R.string.settings_no_warning),
+            onSave = viewModel::setEndingWarning,
         )
 
-        // --- Daily skip limit (0-10) ---
-        Text(stringResource(R.string.settings_skip_limit), style = MaterialTheme.typography.titleMedium)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            (0..10).forEach { n ->
-                FilterChip(
-                    selected = skipLimit == n,
-                    onClick = { viewModel.setSkipLimit(n) },
-                    label = { Text("$n") },
-                )
-            }
-        }
-
-        // --- Session durations (presets + custom 1-10 min) ---
         Text(stringResource(R.string.settings_durations), style = MaterialTheme.typography.titleMedium)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SettingsDataStore.ALL_DURATIONS.sorted().forEach { minutes ->
-                FilterChip(
-                    selected = minutes in durations,
-                    onClick = { viewModel.toggleSessionDuration(minutes) },
-                    label = { Text("$minutes мин") },
-                )
-            }
-            // Custom durations not in the preset list
-            (durations - SettingsDataStore.ALL_DURATIONS).sorted().forEach { minutes ->
-                FilterChip(
-                    selected = true,
-                    onClick = { viewModel.toggleSessionDuration(minutes) },
-                    label = { Text("$minutes мин ✕") },
-                )
-            }
+            (TimerSettings.DEFAULT_DURATIONS.filter { it <= timers.maxSessionMinutes } + durations)
+                .distinct().sorted().forEach { minutes ->
+                    FilterChip(
+                        selected = minutes in durations,
+                        enabled = minutes !in durations || durations.size > 1,
+                        onClick = { viewModel.toggleSessionDuration(minutes) },
+                        label = { Text(stringResource(R.string.duration_minutes, minutes)) },
+                    )
+                }
         }
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            val custom = customDurationInput.toIntOrNull()
             OutlinedTextField(
                 value = customDurationInput,
-                onValueChange = { customDurationInput = it.filter(Char::isDigit).take(2) },
+                onValueChange = { customDurationInput = it.filter(Char::isDigit).take(3) },
                 label = { Text(stringResource(R.string.settings_custom_duration)) },
-                suffix = { Text("мин") },
+                suffix = { Text(stringResource(R.string.minutes_short)) },
                 singleLine = true,
+                isError = customDurationInput.isNotEmpty() && (custom == null || custom !in 1..timers.maxSessionMinutes),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.weight(1f),
             )
-            OutlinedButton(onClick = {
-                customDurationInput.toIntOrNull()?.let { viewModel.addCustomDuration(it) }
-                customDurationInput = ""
-            }) { Text("+") }
+            OutlinedButton(
+                enabled = custom != null && custom in 1..timers.maxSessionMinutes && custom !in durations,
+                onClick = {
+                    custom?.let { viewModel.addCustomDuration(it) }
+                    customDurationInput = ""
+                },
+            ) { Text(stringResource(R.string.settings_add_timer)) }
         }
         Text(
-            stringResource(R.string.settings_durations_hint),
+            stringResource(R.string.settings_durations_hint, timers.maxSessionMinutes),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        OutlinedButton(onClick = viewModel::resetTimers, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.settings_reset_timers))
+        }
 
         // --- Controlled apps ---
         Text(stringResource(R.string.settings_apps), style = MaterialTheme.typography.titleMedium)
@@ -213,13 +223,13 @@ fun SettingsScreen(
                 title = { Text(stringResource(R.string.settings_reset)) },
                 text = { Text(stringResource(R.string.settings_reset_confirm)) },
                 confirmButton = {
-                    TextButton(onClick = { showResetDialog = false }) { Text("Отмена") }
+                    TextButton(onClick = {
+                        viewModel.clearHistory()
+                        showResetDialog = false
+                    }) { Text(stringResource(R.string.settings_clear_history_confirm)) }
                 },
                 dismissButton = {
-                    TextButton(onClick = {
-                        // TODO(stage 3+): wire repository reset
-                        showResetDialog = false
-                    }) { Text("Сбросить") }
+                    TextButton(onClick = { showResetDialog = false }) { Text(stringResource(R.string.cancel_action)) }
                 },
             )
         }
@@ -230,6 +240,41 @@ fun SettingsScreen(
         } else {
             dialog()
         }
+    }
+}
+
+@Composable
+private fun TimerNumberField(
+    label: String,
+    value: Int,
+    range: IntRange,
+    unit: String = "",
+    hint: String? = null,
+    onSave: (Int) -> Unit,
+) {
+    var input by rememberSaveable(value) { mutableStateOf(value.toString()) }
+    val number = input.toIntOrNull()
+    val valid = number != null && number in range
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = input,
+                onValueChange = { input = it.filter(Char::isDigit).take(3) },
+                label = { Text(label) },
+                suffix = if (unit.isNotEmpty()) ({ Text(unit) }) else null,
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                isError = !valid,
+                modifier = Modifier.weight(1f),
+            )
+            TextButton(enabled = valid && number != value, onClick = { number?.let(onSave) }) {
+                Text(stringResource(R.string.settings_apply_timer))
+            }
+        }
+        val rangeText = stringResource(R.string.settings_timer_range, range.first, range.last)
+        Text(if (hint == null) rangeText else "$rangeText · $hint",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

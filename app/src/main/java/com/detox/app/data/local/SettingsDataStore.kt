@@ -2,11 +2,13 @@ package com.detox.app.data.local
 
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.detox.app.domain.session.TimerSettings
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -34,6 +36,9 @@ class SettingsDataStore @Inject constructor(
         val SKIP_DATE = stringPreferencesKey("skip_date")
         val SKIP_COUNT = intPreferencesKey("skip_count")
         val SESSION_DURATIONS = stringSetPreferencesKey("session_durations")
+        val MAX_SESSION_MINUTES = intPreferencesKey("max_session_minutes")
+        val SKIP_DURATION_MINUTES = intPreferencesKey("skip_duration_minutes")
+        val ENDING_WARNING_SECONDS = intPreferencesKey("ending_warning_seconds")
     }
 
     val onboardingCompleted: Flow<Boolean> =
@@ -51,23 +56,30 @@ class SettingsDataStore @Inject constructor(
                 .getOrDefault(ThemeStyle.Dynamic)
         }
 
-    /** Cooldown length in minutes after a session ends. Default 10. */
-    val cooldownMinutes: Flow<Int> =
-        context.detoxDataStore.data.map { it[Keys.COOLDOWN_MINUTES] ?: DEFAULT_COOLDOWN_MINUTES }
+    private fun timersFrom(prefs: Preferences): TimerSettings = TimerSettings(
+        maxSessionMinutes = prefs[Keys.MAX_SESSION_MINUTES] ?: 10,
+        sessionDurations = prefs[Keys.SESSION_DURATIONS]?.mapNotNull(String::toIntOrNull)?.toSet()
+            ?.ifEmpty { TimerSettings.DEFAULT_DURATIONS } ?: TimerSettings.DEFAULT_DURATIONS,
+        cooldownMinutes = prefs[Keys.COOLDOWN_MINUTES] ?: 10,
+        skipLimit = prefs[Keys.SKIP_LIMIT] ?: 3,
+        skipDurationMinutes = prefs[Keys.SKIP_DURATION_MINUTES] ?: 1,
+        endingWarningSeconds = prefs[Keys.ENDING_WARNING_SECONDS] ?: 30,
+    ).normalized()
 
-    /** How many equation skips are allowed per day. Default 3. */
-    val skipLimit: Flow<Int> =
-        context.detoxDataStore.data.map { it[Keys.SKIP_LIMIT] ?: DEFAULT_SKIP_LIMIT }
+    val timerSettings: Flow<TimerSettings> = context.detoxDataStore.data.map(::timersFrom)
 
-    /** Offered session lengths in minutes. Default all of 1/3/5/10. */
-    val sessionDurations: Flow<Set<Int>> =
-        context.detoxDataStore.data.map {
-            val stored = it[Keys.SESSION_DURATIONS]
-            if (stored.isNullOrEmpty()) ALL_DURATIONS
-            else stored.mapNotNull(String::toIntOrNull)
-                .filter { d -> d in 1..MAX_SESSION_DURATION }
-                .ifEmpty { ALL_DURATIONS }.toSet()
+    /** Read-modify-write inside DataStore's transaction; rapid UI taps cannot lose presets. */
+    suspend fun updateTimers(transform: (TimerSettings) -> TimerSettings) {
+        context.detoxDataStore.edit { prefs ->
+            val timers = transform(timersFrom(prefs)).normalized()
+            prefs[Keys.MAX_SESSION_MINUTES] = timers.maxSessionMinutes
+            prefs[Keys.SESSION_DURATIONS] = timers.sessionDurations.map(Int::toString).toSet()
+            prefs[Keys.COOLDOWN_MINUTES] = timers.cooldownMinutes
+            prefs[Keys.SKIP_LIMIT] = timers.skipLimit
+            prefs[Keys.SKIP_DURATION_MINUTES] = timers.skipDurationMinutes
+            prefs[Keys.ENDING_WARNING_SECONDS] = timers.endingWarningSeconds
         }
+    }
 
     /** Daily equation-skip uses; the counter resets on a new local date. */
     val equationSkipsUsedToday: Flow<Int> =
@@ -87,22 +99,6 @@ class SettingsDataStore @Inject constructor(
         context.detoxDataStore.edit { it[Keys.THEME_STYLE] = style.name }
     }
 
-    suspend fun setCooldownMinutes(minutes: Int) {
-        context.detoxDataStore.edit { it[Keys.COOLDOWN_MINUTES] = minutes.coerceIn(1, 120) }
-    }
-
-    suspend fun setSkipLimit(limit: Int) {
-        context.detoxDataStore.edit { it[Keys.SKIP_LIMIT] = limit.coerceIn(0, 10) }
-    }
-
-    suspend fun setSessionDurations(durations: Set<Int>) {
-        val valid = durations.filter { it in 1..MAX_SESSION_DURATION }.toSet()
-        if (valid.isEmpty()) return
-        context.detoxDataStore.edit {
-            it[Keys.SESSION_DURATIONS] = valid.map(Int::toString).toSet()
-        }
-    }
-
     suspend fun recordEquationSkip() {
         context.detoxDataStore.edit { prefs ->
             val count = if (prefs[Keys.SKIP_DATE] == today()) {
@@ -117,10 +113,4 @@ class SettingsDataStore @Inject constructor(
         java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
             .format(java.util.Date())
 
-    companion object {
-        const val DEFAULT_COOLDOWN_MINUTES = 10
-        const val DEFAULT_SKIP_LIMIT = 3
-        val ALL_DURATIONS = setOf(1, 3, 5, 10)
-        const val MAX_SESSION_DURATION = 10
-    }
 }

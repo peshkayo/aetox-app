@@ -5,7 +5,7 @@
     <!-- Onboarding -->
     <string name="onboarding_title">Δetox</string>
     <string name="onboarding_subtitle">Осознанный барьер перед короткими видео и соцсетями</string>
-    <string name="onboarding_desc">Когда вы открываете приложение из списка контроля, Δetox попросит решить несложную математическую задачу, затем вы сами выберете короткую сессию — не больше 10 минут. После сессии действует пауза 10 минут.</string>
+    <string name="onboarding_desc">Когда вы открываете приложение из списка контроля, Δetox попросит решить несложную математическую задачу, затем вы сами выберете короткую сессию — в пределах вашего лимита. После сессии действует настраиваемая пауза.</string>
     <string name="onboarding_permissions_title">Разрешения Android</string>
     <string name="onboarding_permissions_desc">Для работы нужны два системных разрешения. Δetox не читает содержимое экрана, текст, пароли и нажатия клавиш — всё хранится только на устройстве.</string>
     <string name="onboarding_accessibility">Accessibility Service — замечает открытие контролируемых приложений и возвращает вас в Δetox, если сессии нет.</string>
@@ -31,12 +31,12 @@
     <string name="equation_submit">Проверить</string>
     <string name="equation_wrong">Не совсем — вот новая задача</string>
     <string name="equation_session_info">Сегодня это сессия №%1$d · %2$s</string>
-    <string name="equation_skip">Пропустить задание · осталось %1$d</string>
+    <string name="equation_skip">Пропустить на %2$d мин · осталось %1$d</string>
 
     <!-- Duration -->
     <string name="duration_title">Выберите длительность</string>
     <string name="duration_for_app">Приложение: %1$s</string>
-    <string name="duration_max_note">Максимум — 10 минут</string>
+    <string name="duration_max_note">Максимум: %1$d мин</string>
     <string name="duration_start">Начать сессию</string>
 
     <!-- Session -->
@@ -57,9 +57,27 @@
     <string name="history_in_progress">ещё идёт</string>
     <string name="history_session_details">%1$s · %2$s · уровень %3$d</string>
 
+    <string name="duration_minutes">%1$d мин</string>
+    <string name="duration_next_cooldown">После сессии: пауза %1$d мин</string>
+    <string name="duration_no_cooldown">После сессии: без паузы</string>
+    <string name="cancel_action">Отмена</string>
+    <string name="minutes_short">мин</string>
+    <string name="seconds_short">сек</string>
     <!-- Settings -->
     <string name="settings_title">Настройки</string>
     <string name="settings_theme">Тема</string>
+    <string name="settings_timers">Таймеры и ограничения</string>
+    <string name="settings_timers_future">Изменения длительности не прерывают уже запущенную сессию или паузу.</string>
+    <string name="settings_max_session">Максимум сессии</string>
+    <string name="settings_skip_duration">Сессия после пропуска</string>
+    <string name="settings_ending_warning">Предупредить до окончания</string>
+    <string name="settings_no_cooldown">0 — без паузы</string>
+    <string name="settings_no_skips">0 — без пропусков</string>
+    <string name="settings_no_warning">0 — выключить предупреждение</string>
+    <string name="settings_timer_range">От %1$d до %2$d</string>
+    <string name="settings_apply_timer">Сохранить</string>
+    <string name="settings_add_timer">Добавить</string>
+    <string name="settings_reset_timers">Вернуть стандартные таймеры</string>
     <string name="settings_theme_system">Системная</string>
     <string name="settings_theme_light">Светлая</string>
     <string name="settings_theme_dark">Тёмная</string>
@@ -75,10 +93,11 @@
     <string name="settings_custom_duration">Своя длительность</string>
     <string name="settings_skip_limit">Пропусков задания в день</string>
     <string name="settings_durations">Доступные длительности сессий</string>
-    <string name="settings_durations_hint">Минимум одна длительность должна остаться включённой</string>
+    <string name="settings_durations_hint">Добавьте длительность от 1 до %1$d мин. Минимум одна должна остаться включённой.</string>
     <string name="dashboard_week_title">Активность за 7 дней</string>
     <string name="dashboard_week_total">За неделю: %1$d сессий · %2$d мин</string>
-    <string name="settings_reset_confirm">Удалить все сессии и попытки решений? Это действие нельзя отменить.</string>
+    <string name="settings_clear_history_confirm">Удалить историю</string>
+    <string name="settings_reset_confirm">Удалить историю завершённых сессий и попыток? Текущая сессия, пауза и настройки сохранятся. Это действие нельзя отменить.</string>
 
     <!-- Permissions -->
     <string name="perm_accessibility_title">Accessibility Service не включён</string>

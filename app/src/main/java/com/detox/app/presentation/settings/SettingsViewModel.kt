@@ -6,6 +6,7 @@ import com.detox.app.data.local.SettingsDataStore
 import com.detox.app.data.local.ThemePreference
 import com.detox.app.data.local.ThemeStyle
 import com.detox.app.data.repository.ControlledAppsRepository
+import com.detox.app.domain.session.TimerSettings
 import com.detox.app.domain.session.SessionCoordinator
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
@@ -27,14 +28,8 @@ class SettingsViewModel @Inject constructor(
     val themeStyle: StateFlow<ThemeStyle> = settings.themeStyle
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ThemeStyle.Dynamic)
 
-    val cooldownMinutes: StateFlow<Int> = settings.cooldownMinutes
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SettingsDataStore.DEFAULT_COOLDOWN_MINUTES)
-
-    val skipLimit: StateFlow<Int> = settings.skipLimit
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SettingsDataStore.DEFAULT_SKIP_LIMIT)
-
-    val sessionDurations: StateFlow<Set<Int>> = settings.sessionDurations
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SettingsDataStore.ALL_DURATIONS)
+    val timers: StateFlow<TimerSettings> = settings.timerSettings
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), TimerSettings())
 
     val controlledApps = appsRepository.observeAll()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -47,37 +42,31 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { settings.setThemeStyle(style) }
     }
 
-    fun setCooldownMinutes(minutes: Int) {
-        viewModelScope.launch {
-            settings.setCooldownMinutes(minutes)
-            coordinator.cooldownMinutes = minutes
+    private fun updateTimers(change: (TimerSettings) -> TimerSettings) {
+        viewModelScope.launch { settings.updateTimers(change) }
+    }
+
+    fun setMaxSessionMinutes(minutes: Int) = updateTimers { it.copy(maxSessionMinutes = minutes) }
+    fun setCooldownMinutes(minutes: Int) = updateTimers { it.copy(cooldownMinutes = minutes) }
+    fun setSkipLimit(limit: Int) = updateTimers { it.copy(skipLimit = limit) }
+    fun setSkipDuration(minutes: Int) = updateTimers { it.copy(skipDurationMinutes = minutes) }
+    fun setEndingWarning(seconds: Int) = updateTimers { it.copy(endingWarningSeconds = seconds) }
+    fun resetTimers() = updateTimers { TimerSettings() }
+    fun clearHistory() { viewModelScope.launch { coordinator.clearHistory() } }
+
+    fun toggleSessionDuration(minutes: Int) = updateTimers { timers ->
+        val current = timers.sessionDurations
+        when {
+            minutes !in 1..timers.maxSessionMinutes -> timers
+            minutes in current && current.size > 1 -> timers.copy(sessionDurations = current - minutes)
+            minutes !in current -> timers.copy(sessionDurations = current + minutes)
+            else -> timers
         }
     }
 
-    fun setSkipLimit(limit: Int) {
-        viewModelScope.launch { settings.setSkipLimit(limit) }
-    }
-
-    fun toggleSessionDuration(minutes: Int) {
-        viewModelScope.launch {
-            val current = sessionDurations.value.toMutableSet()
-            if (minutes in current) {
-                if (current.size > 1) current.remove(minutes) // keep at least one
-            } else {
-                current.add(minutes)
-            }
-            settings.setSessionDurations(current)
-            coordinator.sessionDurations = current
-        }
-    }
-
-    fun addCustomDuration(minutes: Int) {
-        viewModelScope.launch {
-            if (minutes !in 1..SettingsDataStore.MAX_SESSION_DURATION) return@launch
-            val updated = sessionDurations.value + minutes
-            settings.setSessionDurations(updated)
-            coordinator.sessionDurations = updated
-        }
+    fun addCustomDuration(minutes: Int) = updateTimers { timers ->
+        if (minutes in 1..timers.maxSessionMinutes) timers.copy(sessionDurations = timers.sessionDurations + minutes)
+        else timers
     }
 
     fun setAppEnabled(packageName: String, enabled: Boolean) {

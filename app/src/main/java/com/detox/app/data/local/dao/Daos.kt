@@ -45,6 +45,9 @@ interface SessionDao {
     @Query("SELECT COUNT(*) FROM sessions WHERE date(startedAt / 1000, 'unixepoch', 'localtime') = date('now', 'localtime')")
     suspend fun countSessionsToday(): Int
 
+    @Query("DELETE FROM sessions WHERE status != 'active'")
+    suspend fun clearCompleted()
+
     @Query("SELECT * FROM sessions ORDER BY startedAt DESC LIMIT :limit")
     fun observeRecent(limit: Int): Flow<List<SessionEntity>>
 
@@ -71,6 +74,9 @@ data class DayStat(
 interface EquationAttemptDao {
     @Insert
     suspend fun insert(attempt: EquationAttemptEntity): Long
+
+    @Query("DELETE FROM equation_attempts")
+    suspend fun clear()
 
     @Query("SELECT COUNT(*) FROM equation_attempts WHERE date(createdAt / 1000, 'unixepoch', 'localtime') = date('now', 'localtime') AND isCorrect = 1")
     suspend fun countCorrectToday(): Int

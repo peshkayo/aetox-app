@@ -27,6 +27,7 @@ data class EquationUiState(
     val wrongAttempts: Int = 0,
     val solved: Boolean = false,
     val skipsRemaining: Int = 0,
+    val skipDurationMinutes: Int = 1,
 ) {
     val levelTitle: String get() = when (level) {
         DifficultyLevel.Easy -> "Уровень 1 — лёгкий"
@@ -50,23 +51,21 @@ class EquationViewModel @Inject constructor(
     private val skipsUsed = settings.equationSkipsUsedToday
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
 
-    private val skipLimit = settings.skipLimit
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SettingsDataStore.DEFAULT_SKIP_LIMIT)
-
     val uiState: StateFlow<EquationUiState> = combine(
         coordinator.snapshot,
         wrongAttempts,
         solved,
         skipsUsed,
-        skipLimit,
-    ) { snap, wrong, done, skips, limit ->
+        settings.timerSettings,
+    ) { snap, wrong, done, skips, timers ->
         EquationUiState(
             equation = coordinator.currentEquation(),
             level = coordinator.currentDifficulty(),
             sessionsToday = snap.sessionsToday,
             wrongAttempts = wrong,
             solved = done,
-            skipsRemaining = (limit - skips).coerceAtLeast(0),
+            skipsRemaining = (timers.skipLimit - skips).coerceAtLeast(0),
+            skipDurationMinutes = timers.skipDurationMinutes,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), EquationUiState())
 
@@ -84,15 +83,14 @@ class EquationViewModel @Inject constructor(
 
     /**
      * Bypasses the equation entirely: consumes one daily skip and starts a
-     * fixed 1-minute session for the intercepted package.
+     * configured skip session for the intercepted package.
      */
     fun skipChallenge() {
         viewModelScope.launch {
             val used = settings.equationSkipsUsedToday.first()
-            val limit = settings.skipLimit.first()
+            val limit = settings.timerSettings.first().skipLimit
             if (used >= limit) return@launch
-            settings.recordEquationSkip()
-            if (coordinator.startSession(SessionCoordinator.SKIP_DURATION_MINUTES)) {
+            if (coordinator.startSkippedSession(settings::recordEquationSkip)) {
                 val pkg = coordinator.snapshot.value.activeSession?.packageName
                 if (pkg != null) {
                     context.packageManager.getLaunchIntentForPackage(pkg)
@@ -102,7 +100,5 @@ class EquationViewModel @Inject constructor(
         }
     }
 
-    fun consumeSolved() {
-        solved.value = false
-    }
+    fun cancel() { viewModelScope.launch { coordinator.cancelChallenge() } }
 }

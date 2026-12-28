@@ -5,7 +5,7 @@
 
 Android-приложение (Kotlin + Jetpack Compose + Material 3), локальный барьер
 перед короткими видео/соцсетями: математическая задача → выбор сессии
-1/3/5/10 мин → cooldown 10 мин. Спецификация: `Detox_AI_Development_Prompt.md`.
+1/3/5/10 мин (по умолчанию) → настраиваемый cooldown. Спецификация: `Detox_AI_Development_Prompt.md`.
 
 ## Окружение (эта машина)
 
@@ -45,7 +45,7 @@ gh release create vX.Y.Z app/build/outputs/apk/release/app-release.apk --title "
 
 ## Ключевые инварианты
 
-- Максимум сессии — 10 минут (`SessionCoordinator.MAX_SESSION_MINUTES`),
-  cooldown — 10 минут (`COOLDOWN_MINUTES`).
+- Все пользовательские таймеры задаёт `TimerSettings`; прежние лимиты 10 минут
+  и пауза 10 минут остаются значениями по умолчанию, а не жёсткими ограничениями.
 - Сложность зависит только от числа сессий за локальные сутки, не от ошибок.
 - Таймер сессии — `SystemClock.elapsedRealtime()`; persisted-дедлайны — wall clock.
